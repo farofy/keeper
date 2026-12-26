@@ -1,0 +1,29 @@
+{
+  "types": [
+    "feat",
+    "fix",
+    "refactor",
+    "docs",
+    "test",
+    "chore",
+    "perf",
+    "ci",
+    "build"
+  ],
+  "scopes": [
+    "config",
+    "repo"
+  ],
+  "scopeRequired": false,
+  "subjectMax": 72,
+  "subjectHardMax": 72,
+  "bodyMax": 72,
+  "allowSubjects": [
+    "Initial commit"
+  ],
+  "bannedWords": [],
+  "forbidExclamation": true,
+  "forbidQuestions": true,
+  "forbidSemicolon": true,
+  "forbidCiSkip": true
+}
