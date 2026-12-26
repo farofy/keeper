@@ -20,7 +20,7 @@ A scope is optional. A commit that has one takes it from this table.
 |---|---|
 | `config` | `.claude/`, `.github/`, `.gitattributes`, `.gitignore` |
 | `plugin` | `plugins/` |
-| `repo` | `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md`, `MAINTAINING.md`, `README.md`, `LICENSE` |
+| `repo` | `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md`, `MAINTAINING.md`, `README.md`, `SECURITY.md`, `LICENSE` |
 
 The scope names the area the change is about, not every file it touches. An unrelated change in another area gets its own commit.
 
