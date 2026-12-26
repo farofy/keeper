@@ -1,0 +1,6 @@
+{
+  "hookSpecificOutput": {
+    "hookEventName": "SubagentStart",
+    "additionalContext": "Code in this repository carries no comment and no docstring. Write none in new code. When you change a file, delete the comments it holds, except one sentence that the next person would break the code without. An error message or a log line names what failed and what to do next."
+  }
+}
