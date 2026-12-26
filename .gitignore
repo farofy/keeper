@@ -29,6 +29,7 @@ Thumbs.db
 **/.claude/settings.local.json
 CLAUDE.local.md
 .claude/worktrees/
+plugins/*/evals/results/
 
 .terraform/
 *.tfstate
