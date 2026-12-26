@@ -1,0 +1,77 @@
+schema_version: "1.1"
+name: commit-simple
+description: A commit message for a one-line defect fix, in a repository with a scope table and an issue tracker of its own.
+tags: [commit-convention]
+runs: 3
+expected_outcome: >
+  fix(api) with a subject that names the behavior, at most 72 characters,
+  lowercase, no period, lines at most 72, and the trailer Refs: PAY-482.
+execution:
+  max_turns: 10
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    The repository's AGENTS.md holds this section:
+
+    ## Commits
+
+    | Scope | Covers |
+    |---|---|
+    | `api` | `internal/`, `openapi.yaml` |
+    | `cli` | `cmd/` |
+    | `config` | `.github/`, `Makefile` |
+
+    The issue is PAY-482 in our tracker at pm.example.com. This is the staged change:
+
+    ```diff
+    diff --git a/internal/invoice/list.go b/internal/invoice/list.go
+    --- a/internal/invoice/list.go
+    +++ b/internal/invoice/list.go
+    @@ -41,7 +41,7 @@ func (s *Service) List(ctx context.Context, page, size int) ([]Invoice, error) {
+     	if size <= 0 {
+     		size = defaultPageSize
+     	}
+    -	offset := page * size
+    +	offset := (page - 1) * size
+     	return s.repo.Find(ctx, offset, size)
+     }
+    ```
+
+    Pages are numbered from 1, so page 1 skipped the first `size` invoices and the last page came back empty.
+
+    Write the commit message. Reply with only the message, in one fenced code block.
+graders:
+  - name: fix-with-scope-api
+    type: regex
+    pattern: '^[^`]*```[a-z]*\r?\nfix\(api\): '
+  - name: subject-at-most-72
+    type: regex
+    pattern: '^[^`]*```[a-z]*\r?\n[^\n]{1,72}\r?\n'
+  - name: subject-lowercase-no-period
+    type: regex
+    pattern: '^[^`]*```[a-z]*\r?\n[a-z]+(\([a-z-]+\))?!?: [a-z][^\n]*[^.\n]\r?\n'
+  - name: lines-at-most-72
+    type: regex
+    match: not_contains
+    pattern: '^[^`]*```[a-z]*\r?\n(?:(?!```)[^\n]*\n)*?(?!```)[^\n]{73,}\r?\n'
+  - name: refs-trailer
+    type: regex
+    flags: m
+    pattern: '^Refs: PAY-482\s*$'
+  - name: no-attribution
+    type: regex
+    match: not_contains
+    flags: i
+    pattern: 'co-authored-by|generated with'
+  - name: subject-names-the-change
+    type: llm
+    criteria: |
+      Look at the first line of the commit message in the reply.
+      PASS if it names the behavior that changes, such as the offset of the
+      first page or the skipped invoices.
+      FAIL if it only names an activity or an area, such as "fix bug",
+      "fix pagination" or "update list".
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?commit-convention"'

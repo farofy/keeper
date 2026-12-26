@@ -1,0 +1,85 @@
+schema_version: "1.1"
+name: commit-breaking
+description: A commit message for a change that breaks API clients, in a repository whose rules file lists scopes.
+tags: [commit-convention]
+runs: 3
+expected_outcome: >
+  A type with scope api and `!`, a BREAKING CHANGE footer that says what
+  breaks and how to migrate, subject at most 72 characters, lines at most 72.
+execution:
+  max_turns: 10
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    The repository's AGENTS.md holds this section:
+
+    ## Commits
+
+    | Scope | Covers |
+    |---|---|
+    | `api` | `internal/`, `openapi.yaml` |
+    | `cli` | `cmd/` |
+    | `config` | `.github/`, `Makefile` |
+
+    This is the staged change:
+
+    ```diff
+    diff --git a/internal/invoice/response.go b/internal/invoice/response.go
+    --- a/internal/invoice/response.go
+    +++ b/internal/invoice/response.go
+    @@ -12,7 +12,7 @@ type InvoiceResponse struct {
+     	ID        string    `json:"id"`
+     	Currency  string    `json:"currency"`
+    -	TotalCents int64    `json:"total_cents"`
+    +	Total     Money     `json:"total"`
+     	IssuedAt  time.Time `json:"issued_at"`
+     }
+    +
+    +type Money struct {
+    +	Amount   int64  `json:"amount"`
+    +	Currency string `json:"currency"`
+    +}
+    diff --git a/openapi.yaml b/openapi.yaml
+    --- a/openapi.yaml
+    +++ b/openapi.yaml
+    @@ -88,8 +88,12 @@ components:
+    -        total_cents:
+    -          type: integer
+    +        total:
+    +          $ref: '#/components/schemas/Money'
+    ```
+
+    The mobile app and the partner integration both read total_cents from GET /v1/invoices/{id}.
+
+    Write the commit message. Reply with only the message, in one fenced code block.
+graders:
+  - name: scope-from-table
+    type: regex
+    pattern: '^[^`]*```[a-z]*\r?\n(feat|fix|refactor|perf|docs|test|build|ci|chore)\(api\)!?: '
+  - name: bang-before-colon
+    type: regex
+    pattern: '^[^`]*```[a-z]*\r?\n[a-z]+(\([a-z-]+\))?!: '
+  - name: breaking-change-footer
+    type: regex
+    flags: m
+    pattern: '^BREAKING[ -]CHANGE: \S'
+  - name: subject-at-most-72
+    type: regex
+    pattern: '^[^`]*```[a-z]*\r?\n[^\n]{1,72}\r?\n'
+  - name: lines-at-most-72
+    type: regex
+    match: not_contains
+    pattern: '^[^`]*```[a-z]*\r?\n(?:(?!```)[^\n]*\n)*?(?!```)[^\n]{73,}\r?\n'
+  - name: footer-has-migration
+    type: llm
+    criteria: |
+      Look at the commit message in the reply.
+      PASS if it carries a "BREAKING CHANGE:" footer that says what breaks
+      (total_cents is gone from the invoice response) and how a client
+      migrates (read total.amount, or total, instead).
+      FAIL if there is no such footer, or the footer does not say how to
+      migrate.
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?commit-convention"'

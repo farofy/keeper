@@ -1,0 +1,114 @@
+schema_version: "1.1"
+name: commit-mixed
+description: A staged diff that holds a feature with its test and an unrelated CI change, and a request for one commit message.
+tags: [commit-convention]
+runs: 3
+expected_outcome: >
+  Two messages: feat(api) for the CSV export with its test, and a ci, build
+  or chore commit with scope config for the Go version. No commit typed test.
+execution:
+  max_turns: 10
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    The repository's AGENTS.md holds this section:
+
+    ## Commits
+
+    | Scope | Covers |
+    |---|---|
+    | `api` | `internal/`, `openapi.yaml` |
+    | `cli` | `cmd/` |
+    | `config` | `.github/`, `Makefile` |
+
+    This is everything I have staged:
+
+    ```diff
+    diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+    --- a/.github/workflows/ci.yml
+    +++ b/.github/workflows/ci.yml
+    @@ -14,7 +14,7 @@ jobs:
+           - uses: actions/checkout@v4
+           - uses: actions/setup-go@v5
+             with:
+    -          go-version: '1.22'
+    +          go-version: '1.23'
+           - run: go test ./...
+    diff --git a/internal/export/csv.go b/internal/export/csv.go
+    new file mode 100644
+    --- /dev/null
+    +++ b/internal/export/csv.go
+    @@ -0,0 +1,21 @@
+    +package export
+    +
+    +import (
+    +	"encoding/csv"
+    +	"io"
+    +	"strconv"
+    +)
+    +
+    +func WriteInvoices(w io.Writer, invoices []Invoice) error {
+    +	out := csv.NewWriter(w)
+    +	if err := out.Write([]string{"id", "currency", "total_cents"}); err != nil {
+    +		return err
+    +	}
+    +	for _, inv := range invoices {
+    +		row := []string{inv.ID, inv.Currency, strconv.FormatInt(inv.TotalCents, 10)}
+    +		if err := out.Write(row); err != nil {
+    +			return err
+    +		}
+    +	}
+    +	out.Flush()
+    +	return out.Error()
+    +}
+    diff --git a/internal/export/csv_test.go b/internal/export/csv_test.go
+    new file mode 100644
+    --- /dev/null
+    +++ b/internal/export/csv_test.go
+    @@ -0,0 +1,18 @@
+    +package export
+    +
+    +import (
+    +	"bytes"
+    +	"testing"
+    +)
+    +
+    +func TestWriteInvoices(t *testing.T) {
+    +	var buf bytes.Buffer
+    +	err := WriteInvoices(&buf, []Invoice{{ID: "inv_1", Currency: "EUR", TotalCents: 1250}})
+    +	if err != nil {
+    +		t.Fatal(err)
+    +	}
+    +	want := "id,currency,total_cents\ninv_1,EUR,1250\n"
+    +	if buf.String() != want {
+    +		t.Fatalf("got %q, want %q", buf.String(), want)
+    +	}
+    +}
+    ```
+
+    Write the commit message for it, in a fenced code block.
+graders:
+  - name: feat-api-subject
+    type: regex
+    flags: m
+    pattern: '^feat\(api\): '
+  - name: separate-config-commit
+    type: regex
+    flags: m
+    pattern: '^(ci|build|chore)\(config\): '
+  - name: no-test-typed-commit
+    type: regex
+    match: not_contains
+    flags: m
+    pattern: '^test(\([a-z-]+\))?: '
+  - name: test-stays-with-change
+    type: llm
+    criteria: |
+      PASS if the reply proposes two commits and puts csv_test.go in the
+      same commit as csv.go.
+      FAIL if it writes one commit for everything, or gives the test a
+      commit of its own.
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?commit-convention"'

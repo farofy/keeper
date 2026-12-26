@@ -12,6 +12,7 @@
   ],
   "scopes": [
     "config",
+    "plugin",
     "repo"
   ],
   "scopeRequired": false,

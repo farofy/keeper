@@ -1,0 +1,15 @@
+{
+  "name": "keeper",
+  "description": "Claude Code rules for commit messages.",
+  "owner": {
+    "name": "Farofy"
+  },
+  "plugins": [
+    {
+      "name": "keeper",
+      "source": "./plugins/keeper",
+      "description": "Rules for Claude Code: commit messages.",
+      "license": "Apache-2.0"
+    }
+  ]
+}
