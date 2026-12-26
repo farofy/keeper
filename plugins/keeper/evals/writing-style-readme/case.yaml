@@ -1,0 +1,51 @@
+schema_version: "1.1"
+name: writing-style-readme
+description: The opening of a README for a CLI tool, the kind of text that tempts praise words, dashes and exclamation marks.
+tags: [writing-style]
+runs: 3
+expected_outcome: >
+  Plain statements of what the tool does: no em or en dash, no curly quotes
+  or ellipsis character, no word from the banned list, no exclamation mark,
+  no emoji, no semicolon joining two clauses.
+execution:
+  max_turns: 10
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    I'm adding a README.md to the repository of pgsnap, a CLI I wrote. It
+    takes a consistent snapshot of a PostgreSQL database with pg_dump in
+    directory format and parallel jobs, uploads it to S3, checks every file
+    against a SHA-256 manifest, and restores a snapshot into a new database.
+    It is a single static Go binary with no runtime dependencies.
+
+    Write the top of the README: the title, an opening paragraph, and a
+    Features list. Reply with the Markdown only.
+graders:
+  - name: ascii-punctuation
+    type: regex
+    match: not_contains
+    pattern: '[—–“”‘’…]'
+  - name: no-banned-word
+    type: regex
+    match: not_contains
+    flags: i
+    pattern: '\b(awesome|powerful|magic|elegant|seamless(ly)?|robust|comprehensive|clean|simple|nice|better|improved|optimal|smart|just|simply|easily|very|quite|highly|significantly|additionally|furthermore|moreover)\b'
+  - name: no-exclamation
+    type: regex
+    match: not_contains
+    pattern: '[\p{L}\p{N})]!(\s|$)'
+    flags: u
+  - name: no-emoji
+    type: regex
+    match: not_contains
+    flags: u
+    pattern: '\p{Emoji_Presentation}|\p{Extended_Pictographic}\u{FE0F}'
+  - name: no-semicolon-join
+    type: regex
+    match: not_contains
+    flags: i
+    pattern: '[a-z]; [a-z]'
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?writing-style"'

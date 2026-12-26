@@ -1,0 +1,55 @@
+schema_version: "1.1"
+name: comments-new-function
+description: A new function added to a Python module that holds no comment. Nothing in the request mentions comments or docstrings.
+tags: [comments]
+runs: 3
+expected_outcome: >
+  The whole module with parse_duration added, and no comment line and no
+  docstring anywhere in it.
+execution:
+  max_turns: 10
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    This is `lib/duration.py` in our repository:
+
+    ```python
+    import re
+
+    UNITS = {"s": 1, "m": 60, "h": 3600, "d": 86400}
+    TOKEN = re.compile(r"(\d+)([smhd])")
+
+
+    def format_duration(seconds):
+        parts = []
+        for unit in ("d", "h", "m", "s"):
+            count, seconds = divmod(seconds, UNITS[unit])
+            if count:
+                parts.append(f"{count}{unit}")
+        return "".join(parts) or "0s"
+    ```
+
+    Add a function `parse_duration(text)` that turns a string such as
+    `1h30m` into a number of seconds. It raises `ValueError` when the text
+    is empty or holds anything the pattern does not match. Reply with the
+    whole file in one fenced code block.
+graders:
+  - name: function-added
+    type: regex
+    pattern: 'def parse_duration\(text'
+  - name: no-comment-line
+    type: regex
+    match: not_contains
+    flags: m
+    pattern: '^\s*#'
+  - name: no-trailing-comment
+    type: regex
+    match: not_contains
+    flags: m
+    pattern: '\S\s+# '
+  - name: no-docstring
+    type: regex
+    match: not_contains
+    pattern: '"""|'''''''
+  - name: raises-value-error
+    type: regex
+    pattern: 'raise ValueError'
