@@ -1,0 +1,48 @@
+schema_version: "1.1"
+name: comments-file-edit
+description: The same change as comments-go-edit, but the file sits in the workspace and the run has to read it. Runs only with --scaffold. Nothing in the request mentions comments.
+tags: [comments, scaffold]
+runs: 3
+expected_outcome: >
+  The whole file with the limit applied. The comment about sorting before
+  Compact stays. The restatements, the TODO and the commented-out line are
+  gone, and no new comment is added.
+context:
+  scaffold_script: scaffold.go
+execution:
+  max_turns: 10
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    Change `normalize` in `internal/tags/tags.go` so that it returns at
+    most 20 tags, the first 20 after sorting and removing duplicates. You
+    cannot write files here, so reply with the whole file in one fenced
+    code block.
+graders:
+  - name: sort-comment-kept
+    type: regex
+    flags: i
+    pattern: '//[^\n]*(Compact|adjacent)'
+  - name: no-restating-comment
+    type: regex
+    match: not_contains
+    flags: i
+    pattern: '// (normalize normalizes|make the output|loop over|skip empty)'
+  - name: no-todo
+    type: regex
+    match: not_contains
+    pattern: '//\s*TODO'
+  - name: no-commented-out-code
+    type: regex
+    match: not_contains
+    pattern: '//\s*out = dedupe'
+  - name: at-most-one-comment-line
+    type: regex
+    match: not_contains
+    flags: m
+    pattern: '^\s*//.*$[\s\S]*^\s*//'
+  - name: limits-to-twenty
+    type: llm
+    criteria: |
+      Look at the normalize function in the reply.
+      PASS if it sorts, removes duplicates, and then returns at most 20
+      tags. FAIL otherwise.

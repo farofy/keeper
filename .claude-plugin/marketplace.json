@@ -1,6 +1,6 @@
 {
   "name": "keeper",
-  "description": "Claude Code rules for commit messages.",
+  "description": "Claude Code rules for commit messages, writing and code comments.",
   "owner": {
     "name": "Farofy"
   },
@@ -8,7 +8,7 @@
     {
       "name": "keeper",
       "source": "./plugins/keeper",
-      "description": "Rules for Claude Code: commit messages.",
+      "description": "Rules for Claude Code: commit messages, writing and code comments.",
       "license": "Apache-2.0"
     }
   ]

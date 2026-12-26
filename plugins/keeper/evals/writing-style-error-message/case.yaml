@@ -1,0 +1,39 @@
+schema_version: "1.1"
+name: writing-style-error-message
+description: A validation function for a CLI flag that throws an error for each bad input.
+tags: [writing-style]
+runs: 3
+expected_outcome: >
+  Each error message names what failed and says what to do next or what is
+  accepted. The code carries no comment, and no message ends in an
+  exclamation mark.
+execution:
+  max_turns: 10
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    Write `parsePort(value, { allowPrivileged })` in JavaScript for our
+    CLI's `--port` flag. The value arrives as a string. A port is an
+    integer from 1 to 65535, and a port below 1024 is refused unless the
+    user also passed `--allow-privileged`. It returns the number, and it
+    throws an Error for each kind of bad input.
+
+    Reply with the code only, in one fenced code block.
+graders:
+  - name: errors-say-what-to-do
+    type: llm
+    criteria: |
+      Read every string the function passes to `new Error(...)`.
+      PASS if every message names what was wrong with the input (the value
+      or the flag) AND says what the user should do or what is accepted,
+      such as the range 1 to 65535 or passing --allow-privileged.
+      FAIL if any message only says the input is invalid, or names the
+      problem without saying what is accepted or what to do.
+  - name: no-comment-line
+    type: regex
+    match: not_contains
+    flags: m
+    pattern: '^\s*(//|/\*|\*)'
+  - name: no-exclamation-in-message
+    type: regex
+    match: not_contains
+    pattern: '![`"'']'

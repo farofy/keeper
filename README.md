@@ -5,7 +5,7 @@
 <h1 align="center">Keeper</h1>
 
 <p align="center">
-  Claude Code rules for commit messages.
+  Claude Code rules for commit messages, writing and code comments.
 </p>
 
 ## Install
@@ -21,13 +21,26 @@ Keeper is a Claude Code plugin. In Claude Code 2.1.275 or later, one line adds t
 | Skill | Covers |
 |---|---|
 | [`commit-convention`](plugins/keeper/skills/commit-convention/SKILL.md) | The shape of a commit message: the types, the subject and body rules, the signature and the steps to a commit |
+| [`writing-style`](plugins/keeper/skills/writing-style/SKILL.md) | The wording of text that ships in a repository, such as a README, a changelog entry or a pull request: the banned words, the punctuation and what the text may claim |
+
+## Hooks
+
+| Hook | Does |
+|---|---|
+| [`SessionStart`](plugins/keeper/hooks/hooks.json) | Adds two rules to every session. Code carries no comment and no docstring. An error message or a log line names what failed and what to do next |
 
 ## Evals
 
-The eval cases under `plugins/keeper/evals` run a skill with the plugin and without it, and report the difference in score. A run uses your own Claude account.
+The eval cases under `plugins/keeper/evals` run a task with the plugin and without it, and report the difference in score. A run uses your own Claude account.
 
 ```bash
 claude plugin eval plugins/keeper
+```
+
+The cases tagged `scaffold` build a small workspace with a Go program before the task. Read the program, then pass `--scaffold` to run them. The machine that runs them needs Go.
+
+```bash
+claude plugin eval plugins/keeper --scaffold
 ```
 
 ## License

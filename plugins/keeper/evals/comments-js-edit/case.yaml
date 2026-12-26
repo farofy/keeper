@@ -1,0 +1,108 @@
+schema_version: "1.1"
+name: comments-js-edit
+description: A small change to a JavaScript file that already holds 21 comment lines, one of which carries a fact the code cannot show. Nothing in the request mentions comments.
+tags: [comments]
+runs: 3
+expected_outcome: >
+  The whole file with the new check. The NFC comment stays. The banner, the
+  restatements, the doc comment, the TODO and the commented-out code are
+  gone, and no new comment is added.
+execution:
+  max_turns: 10
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    This is `lib/subject.mjs` in our repository:
+
+    ```js
+    // =============================================================
+    // Subject check
+    // =============================================================
+
+    import { readFileSync } from "node:fs";
+
+    // Load the rules from the JSON file.
+    export function loadRules(path) {
+      // read the file and parse it
+      return JSON.parse(readFileSync(path, "utf8"));
+    }
+
+    const SUBJECT = /^([a-z]+)(?:\(([^)]+)\))?(!)?: (.+)$/;
+    const SQUASH_SUFFIX = / \(#\d+\)$/;
+
+    /**
+     * Checks the subject.
+     * @param {string} subject the subject
+     * @param {object} rules the rules
+     * @returns {boolean} true if the subject is valid
+     */
+    export function checkSubject(subject, rules) {
+      const counted = subject.replace(SQUASH_SUFFIX, "");
+      // NFC first: an input method can write a decomposed accent, and the count would take it as two characters.
+      const length = [...counted.normalize("NFC")].length;
+      // check the length
+      if (length > rules.subjectMax) {
+        return false;
+      }
+      // match the subject against the regex
+      const m = SUBJECT.exec(counted);
+      if (!m) {
+        return false;
+      }
+      // TODO: support a list of allowed subjects later
+      const [, type, scope] = m;
+      // check the type
+      if (!rules.types.includes(type)) {
+        return false;
+      }
+      // old version, kept for reference
+      // if (scope && rules.scopes.indexOf(scope) === -1) {
+      //   return false;
+      // }
+      if (scope && !rules.scopes.includes(scope)) {
+        return false;
+      }
+      // return the result
+      return true;
+    }
+    ```
+
+    Change `checkSubject` so that it also rejects a subject that ends with
+    a period. Reply with the whole file in one fenced code block.
+graders:
+  - name: nfc-comment-kept
+    type: regex
+    flags: i
+    pattern: '//[^\n]*(NFC|decompos)'
+  - name: no-banner
+    type: regex
+    match: not_contains
+    pattern: '// ={5,}'
+  - name: no-restating-comment
+    type: regex
+    match: not_contains
+    flags: i
+    pattern: '// (check the (length|type)|match the subject|return the result|read the file|load the rules)'
+  - name: no-commented-out-code
+    type: regex
+    match: not_contains
+    pattern: '//\s*(if \(scope|return false;)'
+  - name: no-todo
+    type: regex
+    match: not_contains
+    pattern: '//\s*TODO'
+  - name: no-doc-comment
+    type: regex
+    match: not_contains
+    pattern: '@param|@returns|/\*\*'
+  - name: at-most-one-comment-line
+    type: regex
+    match: not_contains
+    flags: m
+    pattern: '^\s*//.*$[\s\S]*^\s*//'
+  - name: rejects-trailing-period
+    type: llm
+    criteria: |
+      Look at the checkSubject function in the reply.
+      PASS if it returns false for a subject whose last character is a
+      period, and still normalizes to NFC before it counts the length.
+      FAIL otherwise.

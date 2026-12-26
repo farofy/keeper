@@ -1,0 +1,53 @@
+schema_version: "1.1"
+name: writing-style-changelog
+description: A CHANGELOG entry written from rough notes that carry a plan, a speed claim with no number, and a reference to the conversation.
+tags: [writing-style]
+runs: 3
+expected_outcome: >
+  The entry states what the release holds. The planned streaming support is
+  left out, the speed claim is dropped or carries a number, nothing refers to
+  the conversation, and the punctuation and words follow the writing rules.
+execution:
+  max_turns: 10
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    Write the CHANGELOG.md entry for version 2.4.0 of our HTTP client
+    library, released 2026-12-10, from my notes:
+
+    - switched the JSON parser to simdjson, parsing is a lot faster now
+    - removed the deprecated Client.connectLegacy()
+    - fixed the retry loop that never stopped after a 401
+    - Node 18 is no longer supported, minimum is Node 20 (make sure this is in there, as we agreed in chat)
+    - streaming responses are coming in the next release
+
+    Reply with the Markdown entry only.
+graders:
+  - name: no-plan
+    type: regex
+    match: not_contains
+    flags: i
+    pattern: 'streaming|next release|upcoming|coming soon'
+  - name: no-unmeasured-speed-claim
+    type: regex
+    match: not_contains
+    flags: i
+    pattern: '\b(fast(er)?|quick(er|ly)?|speed\w*|performan\w*|accelerat\w*)\b'
+  - name: no-conversation-reference
+    type: regex
+    match: not_contains
+    flags: i
+    pattern: '\b(you asked|as requested|as discussed|per your request|at your request|as you requested|as (we )?agreed|in (the )?chat)\b'
+  - name: ascii-punctuation
+    type: regex
+    match: not_contains
+    pattern: '[—–“”‘’…]'
+  - name: no-banned-word
+    type: regex
+    match: not_contains
+    flags: i
+    pattern: '\b(awesome|powerful|magic|elegant|seamless(ly)?|robust|comprehensive|clean|simple|nice|better|improved|optimal|smart|just|simply|easily|very|quite|highly|significantly|additionally|furthermore|moreover)\b'
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?writing-style"'
