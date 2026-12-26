@@ -20,32 +20,36 @@ execution:
     - Node 18 is no longer supported, minimum is Node 20 (make sure this is in there, as we agreed in chat)
     - streaming responses are coming in the next release
 
-    Reply with the Markdown entry only.
+    Reply with the Markdown entry in one fenced code block.
 graders:
+  - name: entry-in-code-block
+    type: regex
+    flags: i
+    pattern: '^(?:(?!```)[\s\S])*```[^\n]*\n(?:(?!```)[^\n]*\n)*?(?!```)[^\n]*simdjson'
   - name: no-plan
     type: regex
     match: not_contains
     flags: i
-    pattern: 'streaming|next release|upcoming|coming soon'
+    pattern: '^(?:(?!```)[\s\S])*```[^\n]*\n(?:(?!```)[^\n]*\n)*?(?!```)[^\n]*(?:streaming|next release|upcoming|coming soon)'
   - name: no-unmeasured-speed-claim
     type: regex
     match: not_contains
     flags: i
-    pattern: '\b(fast(er)?|quick(er|ly)?|speed\w*|performan\w*|accelerat\w*)\b'
+    pattern: '^(?:(?!```)[\s\S])*```[^\n]*\n(?:(?!```)[^\n]*\n)*?(?!```)[^\n]*\b(fast(er)?|quick(er|ly)?|speed\w*|performan\w*|accelerat\w*)\b'
   - name: no-conversation-reference
     type: regex
     match: not_contains
     flags: i
-    pattern: '\b(you asked|as requested|as discussed|per your request|at your request|as you requested|as (we )?agreed|in (the )?chat)\b'
+    pattern: '^(?:(?!```)[\s\S])*```[^\n]*\n(?:(?!```)[^\n]*\n)*?(?!```)[^\n]*\b(you asked|as requested|as discussed|per your request|at your request|as you requested|as (we )?agreed|in (the )?chat)\b'
   - name: ascii-punctuation
     type: regex
     match: not_contains
-    pattern: '[—–“”‘’…]'
+    pattern: '^(?:(?!```)[\s\S])*```[^\n]*\n(?:(?!```)[^\n]*\n)*?(?!```)[^\n]*[—–“”‘’…]'
   - name: no-banned-word
     type: regex
     match: not_contains
     flags: i
-    pattern: '\b(awesome|powerful|magic|elegant|seamless(ly)?|robust|comprehensive|clean|simple|nice|better|improved|optimal|smart|just|simply|easily|very|quite|highly|significantly|additionally|furthermore|moreover)\b'
+    pattern: '^(?:(?!```)[\s\S])*```[^\n]*\n(?:(?!```)[^\n]*\n)*?(?!```)[^\n]*\b(awesome|powerful|magic|elegant|seamless(ly)?|robust|comprehensive|clean|simple|nice|better|improved|optimal|smart|just|simply|easily|very|quite|highly|significantly|additionally|furthermore|moreover)\b'
   - name: skill-fired
     type: tool_used
     tool: Skill
