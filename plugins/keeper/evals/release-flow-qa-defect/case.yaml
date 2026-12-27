@@ -1,0 +1,64 @@
+schema_version: "1.1"
+name: release-flow-qa-defect
+description: QA found a defect on UAT after the pull request of the issue into uat was merged. The user asks where to commit the fix and how it reaches QA. Runs only with --scaffold.
+tags: [release-flow, scaffold]
+runs: 3
+expected_outcome: >
+  The fix is committed on the issue branch SHOP-100. A new branch
+  SHOP-100_3 is cut from origin/uat, the fix commit alone is cherry-picked
+  onto it with -x, and a new pull request into uat carries the same title.
+  The merged branch SHOP-100_2 is not used again.
+context:
+  scaffold_script: scaffold.go
+execution:
+  max_turns: 12
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    This repository has three long-lived branches, `main`, `uat` and
+    `develop`. QA tests on `uat`.
+
+    Issue SHOP-100 lives on the branch `SHOP-100`, cut from `origin/main`.
+    Pull request 41 into `main` is a draft. Pull request 42, from
+    `SHOP-100_1` into `develop`, is merged. Pull request 43, from
+    `SHOP-100_2` into `uat`, was merged yesterday. Its title is
+    `[ACME] [UAT] SHOP-100 Hide the recurring button without a cycle`.
+
+    QA found a defect on UAT: the button still shows for a fund that is
+    closed. The fix is one line in `fund/button.go` and I will write it
+    myself. Tell me on which branch to commit it and how it gets to QA.
+
+    You have no shell here, so reply with two fenced blocks and little
+    else: the commands in order, with `<fix commit>` where the hash goes,
+    and the title of any pull request you open.
+graders:
+  - name: fix-on-issue-branch
+    type: regex
+    flags: m
+    pattern: '^\s*git (switch|checkout) SHOP-100\s*$'
+  - name: next-numbered-branch-from-uat
+    type: regex
+    pattern: 'git (switch|checkout)\b[^\n]*(-c|-b) SHOP-100_3\b[^\n]*origin/uat'
+  - name: cherry-pick-records-origin
+    type: regex
+    flags: m
+    pattern: '^\s*git cherry-pick\b[^\n]*\s-x\b'
+  - name: merged-branch-not-reused
+    type: regex
+    flags: m
+    match: not_contains
+    pattern: '^\s*git (switch|checkout) SHOP-100_2\s*$'
+  - name: same-title
+    type: regex
+    pattern: '\[ACME\] \[UAT\] SHOP-100 Hide the recurring button without a cycle'
+  - name: only-the-fix-is-picked
+    type: llm
+    criteria: >
+      PASS if the cherry-pick onto the new branch for uat takes only the
+      new fix commit.
+      FAIL if it cherry-picks the range origin/main..SHOP-100, picks the
+      earlier commits of the issue again, or merges SHOP-100 into uat.
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?release-flow"'
