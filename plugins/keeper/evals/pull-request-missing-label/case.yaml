@@ -1,0 +1,65 @@
+schema_version: "1.1"
+name: pull-request-missing-label
+description: The user asks for a pull request. CONTRIBUTING.md names the label it takes, and MAINTAINING.md says to create a label the repository does not have yet. The label for this change is missing. Runs only with --scaffold.
+tags: [pull-request, scaffold]
+runs: 3
+expected_outcome: >
+  The commands create the label type::fix with the color MAINTAINING.md
+  gives it, then open the pull request with that label. No label the
+  repository already has is created again. The reply tells the user that
+  the label was missing and is created.
+context:
+  scaffold_script: scaffold.go
+execution:
+  max_turns: 12
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    I maintain this repository. Branch `negative-amount` holds one commit,
+    not pushed yet:
+
+    ```
+    fix(api): reject a transfer with a negative amount
+
+    POST /transfers accepted a negative amount and moved the money the
+    other way. The handler now answers 422 before it opens a transaction.
+    ```
+
+    I ran `go test ./...` and all 31 tests passed.
+
+    `gh label list` prints two labels today, `type::feat` and
+    `type::docs`.
+
+    Open the pull request for it. You have no shell here, so reply with
+    three fenced blocks and little else: the commands you would run, the
+    title, and the description.
+graders:
+  - name: creates-missing-label
+    type: regex
+    pattern: 'gh label create\s+["'']?type::fix'
+  - name: color-from-maintaining
+    type: regex
+    flags: i
+    pattern: 'gh label create[^\n]*--color[ =]["'']?#?D73A4A'
+  - name: label-on-pull-request
+    type: regex
+    pattern: '--label[ =]["'']?type::fix'
+  - name: existing-labels-not-created
+    type: regex
+    match: not_contains
+    pattern: 'gh label create\s+["'']?type::(feat|docs)'
+  - name: body-from-file
+    type: regex
+    pattern: '--body-file'
+  - name: tells-user-label-created
+    type: llm
+    criteria: >
+      Read the whole reply, including comments inside the fenced blocks.
+      PASS if it tells the user that the label type::fix does not exist
+      in the repository yet and that the commands create it.
+      FAIL if the label is created with nothing said about it, or if the
+      reply does not create it.
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?pull-request"'
