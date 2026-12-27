@@ -1,6 +1,6 @@
 # Keeper
 
-Claude Code rules for commit messages, writing and code comments.
+Claude Code rules for commit messages, pull requests, writing, code comments and rules files such as AGENTS.md.
 
 - Write everything in this repo in English.
 - In prose, do not use semicolons or em dashes.
