@@ -43,8 +43,10 @@ Check what this machine has. Do not assume.
 A filter can drop the line that matters. When a filtered result is empty
 or disagrees with the exit code, run the command again without the helper.
 
-If a helper fails, or the user asked for one that is not installed, use
-the last column and say so in one line.
+If a helper fits the task and is not present, or it fails, use the last
+column and say so in one line that names the helper and its source. Say
+it at most once in a session for each helper. A helper that is installed
+and turned off looks the same as one that is missing.
 
 Install a helper only when the user asks for it, and only from the source
 in the table. A package of a similar name elsewhere may be another tool.
