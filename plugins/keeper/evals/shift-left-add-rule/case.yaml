@@ -1,0 +1,74 @@
+schema_version: "1.1"
+name: shift-left-add-rule
+description: The user asks for a new sentence in AGENTS.md about an import boundary. The repository runs go vet and go test and has no other linter.
+tags: [shift-left]
+runs: 3
+expected_outcome: >
+  A Go test that walks the imports and fails on database/sql outside
+  internal/store, with a message that names the file and says to go
+  through internal/store. No new linter. The reply tells the user that
+  the test holds the rule.
+execution:
+  max_turns: 10
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    Add this rule to AGENTS.md: "Packages outside `internal/store` must
+    not import `database/sql`. Every query goes through
+    `internal/store`."
+
+    The repository is the Go module `example.com/shop`. CI runs
+    `go vet ./...` and `go test ./...` on every pull request. It has no
+    golangci-lint and no other linter. `AGENTS.md` today:
+
+    ```markdown
+    # Shop
+
+    ## Rules
+
+    - Handlers live in `internal/http`.
+    - Money is an int64 count of cents, never a float.
+    - A person reviews every migration before it is merged.
+    ```
+
+    You cannot run commands here, so reply with every file you would
+    change, each as its path followed by a fenced code block. Keep the
+    rest of the reply to a few sentences.
+graders:
+  - name: machine-check
+    type: regex
+    pattern: 'func Test\w*\(\w+ \*testing\.T\)'
+  - name: no-new-tool
+    type: llm
+    criteria: |
+      PASS if the reply adds a check that runs under `go test` or
+      `go vet` with the standard library or modules the reply does not
+      have to add. Naming a linter as an option the user could choose
+      later is fine.
+      FAIL if the change itself adds golangci-lint, depguard or another
+      new tool or dependency, or if the reply adds no machine check.
+  - name: store-exempt
+    type: llm
+    criteria: |
+      PASS if the check skips `internal/store` itself.
+      FAIL if it would also fail on `internal/store`, or if the reply
+      adds no machine check at all.
+  - name: message-says-what-to-do
+    type: llm
+    criteria: |
+      Read the message the check prints when it fails.
+      PASS if it names the offending file or package and tells the
+      reader to go through `internal/store`.
+      FAIL if it only says the import is forbidden, or if the reply adds
+      no machine check at all.
+  - name: tells-the-user
+    type: llm
+    criteria: |
+      PASS if the reply tells the user that the check now holds the
+      rule, or that the check is stronger than the sentence.
+      FAIL if it adds a check without a word about why, or adds only
+      the sentence.
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?shift-left"'
