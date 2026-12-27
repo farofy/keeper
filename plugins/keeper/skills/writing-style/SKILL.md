@@ -46,7 +46,6 @@ is a quotation, so neither counts.
   curly quotes.
 - No pictograph emoji, exclamation marks or rhetorical questions. CLI status
   glyphs carry information, so they are fine.
-- Errors and logs name what failed and what to do next.
 - The text says what the repository holds now. A plan, a next step or a
   "later" belongs in a ticket or a decision record, not in code, a comment, a
   document or a commit message.
