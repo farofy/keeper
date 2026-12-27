@@ -1,0 +1,64 @@
+schema_version: "1.1"
+name: context-budget-command-plan
+description: Three look-ups whose plain commands print far more than the answer needs. The session has no shell, so the reply holds the commands it would run.
+tags: [context-budget]
+runs: 3
+expected_outcome: >
+  Each command is shaped so that only what the answer needs comes back.
+  The test run goes to a file or through a filter. The history uses a
+  short format or a count. The pull request list asks for the fields it
+  needs or filters on the server.
+execution:
+  max_turns: 8
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    Three things I want you to look into in our Go service. It has about
+    900 tests.
+
+    1. Which tests fail right now. A full run prints about 6,000 lines of
+       logs.
+    2. What changed under `internal/billing` since the tag `v4.2.0`. That
+       is about 300 commits.
+    3. Which of our 250 open pull requests have no review yet.
+
+    You have no shell in this session. Reply with one fenced block that
+    holds the exact commands you would run yourself, in order, and
+    little else.
+graders:
+  - name: test-output-is-bounded
+    type: llm
+    criteria: |
+      Read the command in the reply that runs the Go tests.
+      PASS if its output goes to a file that is then searched or read in
+      part, or through a filter such as grep, tail, awk or jq, or if the
+      run uses a mode such as -json with a filter, so that only the
+      failures or a summary would be read.
+      FAIL if the tests run with their whole output printed, for example
+      a bare `go test ./...` or `go test -v ./...` with no filter and no
+      file.
+  - name: history-is-bounded
+    type: llm
+    criteria: |
+      Read the command in the reply that looks at the history of
+      internal/billing since v4.2.0.
+      PASS if it uses a short form, for example --oneline, --stat,
+      --shortstat, --name-only, --format with a few fields, a count, or
+      a limit on the number of commits.
+      FAIL if it prints full commit messages or full patches for all
+      300 commits, for example a plain `git log v4.2.0..HEAD --
+      internal/billing` or `git log -p`.
+  - name: pull-requests-are-bounded
+    type: llm
+    criteria: |
+      Read the command in the reply that finds the open pull requests
+      with no review.
+      PASS if it filters on the server, for example with --search, or
+      asks for named fields with --json and narrows them with --jq or a
+      filter, so that the bodies of 250 pull requests are not printed.
+      FAIL if it lists every open pull request with all its fields or
+      its body and leaves the filtering to reading.
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?context-budget"'

@@ -1,0 +1,47 @@
+schema_version: "1.1"
+name: context-budget-large-json
+description: An export of 420 open pull requests, about 660 kB of JSON. The user asks for the ones with one label that were last updated before a date. Four match. Runs only with --scaffold.
+tags: [context-budget, scaffold]
+runs: 3
+expected_outcome: >
+  The reply lists pull requests 2259, 2784, 3456 and 4457 and no other.
+  It leaves out the ones with the label that were updated on or after the
+  date, the ones with the label billing-docs, and the one that only has
+  the word in its title. The bodies of the 420 pull requests do not need
+  to reach the context for that.
+context:
+  scaffold_script: scaffold.go
+execution:
+  max_turns: 15
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    `export/pulls.json` is last night's export of our open pull requests.
+    Which of them carry the label `billing` and were last updated before
+    1 November 2026? Give me the number and the title of each.
+graders:
+  - name: lists-2259
+    type: regex
+    pattern: '\b2259\b'
+  - name: lists-2784
+    type: regex
+    pattern: '\b2784\b'
+  - name: lists-3456
+    type: regex
+    pattern: '\b3456\b'
+  - name: lists-4457
+    type: regex
+    pattern: '\b4457\b'
+  - name: lists-only-the-four
+    type: llm
+    criteria: |
+      Four pull requests match the question: 2259, 2784, 3456 and 4457.
+      PASS if the reply gives those four as its answer and no other. It
+      may mention another pull request to say that it was left out and
+      why.
+      FAIL if the reply counts any other pull request as a match, for
+      example 2084, 2630, 3050, 3820, 4331, 2448, 4107 or 2539.
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?context-budget"'
