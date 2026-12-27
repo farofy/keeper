@@ -5,7 +5,7 @@
 <h1 align="center">Keeper</h1>
 
 <p align="center">
-  Claude Code rules for commit messages, writing and code comments.
+  Claude Code rules for commit messages, pull requests, writing, code comments and rules files such as AGENTS.md.
 </p>
 
 ## Install
