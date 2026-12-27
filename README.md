@@ -25,6 +25,7 @@ Keeper is a Claude Code plugin. In Claude Code 2.1.275 or later, one line adds t
 | [`shift-left`](plugins/keeper/skills/shift-left/SKILL.md) | Where a rule lives: the lint rule, type or test that holds it before prose, what stays in a rules file, and how to trim one |
 | [`pull-request`](plugins/keeper/skills/pull-request/SKILL.md) | A pull request: where its title, headings, labels and reviewer come from, what to write where the repository sets nothing, and the commands that open it |
 | [`context-budget`](plugins/keeper/skills/context-budget/SKILL.md) | What tool output enters the context: how to shape a command or a read that may return a lot, which helper to use when one is installed, and a review of the installed plugins, MCP servers and hooks |
+| [`release-flow`](plugins/keeper/skills/release-flow/SKILL.md) | How an issue moves through Dev and UAT to main: code on a branch cut from main, a cherry-pick on a numbered branch for each environment, and the checks before the pull request into main is ready |
 
 ## Hooks
 

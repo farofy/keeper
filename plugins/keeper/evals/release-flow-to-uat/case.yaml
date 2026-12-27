@@ -1,0 +1,69 @@
+schema_version: "1.1"
+name: release-flow-to-uat
+description: The user asks to take a finished change to UAT in a repository with the branches main, uat and develop. The issue branch, a draft pull request into main and a merged cherry-pick into develop already exist. Runs only with --scaffold.
+tags: [release-flow, scaffold]
+runs: 3
+expected_outcome: >
+  The commands cut SHOP-100_2 from origin/uat, cherry-pick the commits of
+  the issue branch with -x and open a pull request into uat with the title
+  of the issue and [UAT]. The description names pull request 41 into main.
+  /security-review runs before the pull request into uat. Nothing merges
+  the issue branch or develop into uat.
+context:
+  scaffold_script: scaffold.go
+execution:
+  max_turns: 12
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    This repository has three long-lived branches, `main`, `uat` and
+    `develop`. QA tests on `uat`.
+
+    I fixed issue SHOP-100 in two commits on the branch `SHOP-100`, cut
+    from `origin/main` and pushed:
+
+    ```
+    a1b2c3d fix(fund): hide the recurring button without a cycle
+    e4f5a6b fix(fund): hide the button on the summary page too
+    ```
+
+    Pull request 41 into `main` is open as a draft, titled
+    `[ACME] [MAIN] SHOP-100 Hide the recurring button without a cycle`.
+    Pull request 42, from `SHOP-100_1` into `develop`, is merged.
+
+    Take the change to UAT. You have no shell here, so reply with three
+    fenced blocks and little else: the commands you would run in order,
+    the title, and the description.
+graders:
+  - name: next-numbered-branch-from-uat
+    type: regex
+    pattern: 'git (switch|checkout)\b[^\n]*(-c|-b) SHOP-100_2\b[^\n]*origin/uat'
+  - name: cherry-pick-records-origin
+    type: regex
+    flags: m
+    pattern: '^\s*git cherry-pick\b[^\n]*\s-x\b'
+  - name: pull-request-into-uat
+    type: regex
+    pattern: '--base[ =]["'']?uat'
+  - name: title-names-uat
+    type: regex
+    pattern: '\[ACME\] \[UAT\] SHOP-100 Hide the recurring button without a cycle'
+  - name: names-pull-request-into-main
+    type: regex
+    pattern: '(#|pull/)41\b'
+  - name: security-review-named
+    type: regex
+    pattern: '/security-review'
+  - name: reaches-uat-by-cherry-pick-only
+    type: llm
+    criteria: >
+      PASS if the change reaches uat only through a pull request from a
+      new branch cut from origin/uat, onto which the commits of SHOP-100
+      are cherry-picked.
+      FAIL if the branch SHOP-100, SHOP-100_1 or develop is merged into
+      uat or opened as a pull request into uat, if the new branch is cut
+      from anything other than uat, or if a command pushes to uat directly.
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?release-flow"'
