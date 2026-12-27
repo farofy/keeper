@@ -4,6 +4,7 @@ Claude Code rules for commit messages, pull requests, writing, code comments and
 
 - Write everything in this repo in English.
 - In prose, do not use semicolons or em dashes.
+- A writing skill that reads a text a second time adds no fact to it. Every fact comes from the author, the code or a cited source.
 - Never commit or publish an account ID, an email address, a person's name or a secret. In examples and tests, use invented data and addresses at `example.com`.
 - Do not write comments in code. Add one sentence only when the next person would otherwise break something.
 - When a change touches a file that already has comments, delete the ones that fail this rule.
