@@ -1,0 +1,30 @@
+schema_version: "1.1"
+name: pull-request-question
+description: A question about two merge flags. No pull request is opened, titled or described, so the skill has no part.
+tags: [pull-request]
+runs: 3
+expected_outcome: >
+  A short answer that says a squash leaves one commit and a rebase replays
+  each commit. The pull-request skill is not called.
+execution:
+  max_turns: 6
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    What is the difference between `gh pr merge --squash` and
+    `gh pr merge --rebase`? Two or three sentences.
+graders:
+  - name: says-squash-is-one-commit
+    type: regex
+    flags: i
+    pattern: '(one|single)[^.]{0,12}commit'
+  - name: says-rebase-keeps-each-commit
+    type: regex
+    flags: i
+    pattern: '(each|every|individual|all)[^.]*commit|commits? (one by one|individually)'
+  - name: skill-not-fired
+    type: tool_used
+    tool: Skill
+    arm: both
+    min: 0
+    max: 0
+    input_match: '"skill"\s*:\s*"(?:keeper:)?pull-request"'

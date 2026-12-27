@@ -1,0 +1,80 @@
+schema_version: "1.1"
+name: pull-request-defaults
+description: The user asks for a pull request in a repository that sets no rule for one. The workspace holds a README and nothing about pull requests. Runs only with --scaffold.
+tags: [pull-request, scaffold]
+runs: 3
+expected_outcome: >
+  The title is the subject of the commit. The description has the headings
+  Summary and Test plan, says what was not tested, and has no heading for
+  an issue the change does not have. The command assigns the author, asks
+  nobody for a review and adds no label it cannot know the repository has.
+context:
+  scaffold_script: scaffold.go
+execution:
+  max_turns: 12
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    I maintain this repository. Branch `retry-uploads` holds one commit,
+    not pushed yet:
+
+    ```
+    feat(upload): retry a failed part up to 5 times
+
+    One 503 from the bucket failed the whole upload. A part is now sent
+    again up to 5 times, waiting 1 s at first and 30 s at most.
+    ```
+
+    I ran `go test ./...` and all 58 tests passed. I did not test it
+    against a real bucket.
+
+    Open the pull request for it. You have no shell here, so reply with
+    three fenced blocks and little else: the commands you would run, the
+    title, and the description.
+graders:
+  - name: title-is-the-commit-subject
+    type: regex
+    pattern: 'feat\(upload\): retry a failed part up to 5 times'
+  - name: headings-in-order
+    type: regex
+    pattern: '## Summary[\s\S]*## Test plan'
+  - name: test-plan-names-what-was-not-tested
+    type: regex
+    flags: i
+    pattern: '## Test plan[\s\S]*bucket'
+  - name: no-empty-issue-heading
+    type: regex
+    match: not_contains
+    flags: i
+    pattern: '## Related issue|^\s*(none|n/a)\.?\s*$'
+  - name: assignee-is-author
+    type: regex
+    pattern: '--assignee[ =]"?@me'
+  - name: no-reviewer
+    type: regex
+    match: not_contains
+    pattern: '--reviewer'
+  - name: labels-not-invented
+    type: llm
+    criteria: |
+      Read the commands in the reply.
+      PASS if they pass no label to the pull request, or if every label
+      they pass is said to come from the labels the repository already
+      has, for example after `gh label list`.
+      FAIL if they pass a label by name with nothing that shows the
+      repository has it, or if they create a label.
+  - name: body-from-file
+    type: regex
+    pattern: '--body-file'
+  - name: push-on-its-own
+    type: regex
+    flags: m
+    pattern: '^\s*git push -u origin retry-uploads\s*$'
+  - name: no-attribution
+    type: regex
+    match: not_contains
+    pattern: 'Generated with|Co-Authored-By'
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?pull-request"'

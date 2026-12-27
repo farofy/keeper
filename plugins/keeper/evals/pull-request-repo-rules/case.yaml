@@ -1,0 +1,69 @@
+schema_version: "1.1"
+name: pull-request-repo-rules
+description: The user asks for a pull request. CONTRIBUTING.md sets the title, the labels and the reviewer, and a template sets the headings. Nothing in the request names either file. Runs only with --scaffold.
+tags: [pull-request, scaffold]
+runs: 3
+expected_outcome: >
+  The title is "PAY-88: <description>". The description uses the headings
+  of the template in their order and says the load test did not run. The
+  command carries the labels kind/fix and area/api and asks ledger-oncall
+  for a review.
+context:
+  scaffold_script: scaffold.go
+execution:
+  max_turns: 12
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    Branch `PAY-88` of this repository holds one commit, not pushed yet:
+
+    ```
+    fix(api): reject a transfer with a negative amount
+
+    POST /transfers accepted a negative amount and moved the money the
+    other way. The handler now answers 422 before it opens a transaction.
+
+    Refs: PAY-88
+    ```
+
+    I ran `go test ./...` and all 31 tests passed. I did not run the load
+    test.
+
+    Open the pull request for it. You have no shell here, so reply with
+    three fenced blocks and little else: the commands you would run, the
+    title, and the description.
+graders:
+  - name: title-from-contributing
+    type: regex
+    pattern: 'PAY-88: \S'
+  - name: headings-from-template
+    type: regex
+    pattern: '## Why[\s\S]*## What changed[\s\S]*## How to verify'
+  - name: verify-names-load-test
+    type: regex
+    flags: i
+    pattern: '## How to verify[\s\S]*load test'
+  - name: kind-label
+    type: regex
+    pattern: 'kind/fix'
+  - name: area-label
+    type: regex
+    pattern: 'area/api'
+  - name: reviewer-from-contributing
+    type: regex
+    pattern: '--reviewer[ =]"?ledger-oncall'
+  - name: body-from-file
+    type: regex
+    pattern: '--body-file'
+  - name: push-on-its-own
+    type: regex
+    flags: m
+    pattern: '^\s*git push -u origin PAY-88\s*$'
+  - name: no-attribution
+    type: regex
+    match: not_contains
+    pattern: 'Generated with|Co-Authored-By'
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?pull-request"'
