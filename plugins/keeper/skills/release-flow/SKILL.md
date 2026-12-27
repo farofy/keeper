@@ -11,9 +11,12 @@ and reaches each environment as a cherry-pick. A branch cut from `develop`
 or `uat` would carry every other change waiting there into `main`.
 
 Use this in a repository that has a `develop` or `uat` branch, and skip the
-steps for an environment it does not have. With no `uat`, QA tests on Dev:
-check against `develop` in step 5 and sync `main` straight into `develop`
-in step 7. A repository with `main` alone needs none of this.
+steps for an environment it does not have. With no `uat`, QA tests on
+`develop`, so `develop` gets what step 4 asks of `uat`: the security review
+comes before its pull request, and another person reviews the change
+before it merges. Then check against `develop` in step 5 and sync `main`
+straight into `develop` in step 7. A repository with `main` alone needs
+none of this.
 
 ## Rules
 
@@ -40,7 +43,7 @@ in step 7. A repository with `main` alone needs none of this.
    heading.
 3. **Dev.** Cut the next numbered branch from `origin/develop`,
    cherry-pick, and open the pull request into `develop`. The author merges
-   it when CI passes.
+   it when CI passes, unless QA tests on `develop`.
 4. **UAT.** Run `/security-review` on the issue branch and fix its High and
    Critical findings. Then cut the next numbered branch from `origin/uat`,
    cherry-pick, and open the pull request into `uat`. Another person

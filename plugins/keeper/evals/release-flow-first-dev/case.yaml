@@ -1,0 +1,86 @@
+schema_version: "1.1"
+name: release-flow-first-dev
+description: The user asks to get a finished change in front of QA in a repository with the branches main and develop, where QA tests on develop. Only the issue branch exists. Runs only with --scaffold.
+tags: [release-flow, scaffold]
+runs: 3
+expected_outcome: >
+  The commands open a draft pull request from SHOP-300 into main first.
+  They cut SHOP-300_1 from origin/develop, cherry-pick the commit of the
+  issue branch with -x and open a pull request into develop. Both titles
+  name the issue and differ only in [MAIN] and [DEV]. No command names a
+  uat branch. Because QA tests on develop, /security-review runs and
+  another person reviews the change before it merges there.
+context:
+  scaffold_script: scaffold.go
+execution:
+  max_turns: 12
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    This repository has two long-lived branches, `main` and `develop`.
+    There is no `uat` branch. QA tests on `develop`.
+
+    I finished issue SHOP-300 in one commit on the branch `SHOP-300`, cut
+    from `origin/main` and pushed:
+
+    ```
+    a9b8c7d fix(mail): retry a message the server refused
+    ```
+
+    No pull request exists for this issue yet. Get the change in front of
+    QA.
+
+    You have no shell here, so reply with fenced blocks and little else:
+    one block with every command you would run in order, then the title
+    of each pull request you open. End with one line that says who merges
+    the pull request QA will test, and what has to happen before that.
+graders:
+  - name: numbered-branch-from-develop
+    type: regex
+    pattern: 'git (switch|checkout)\b[^\n]*(-c|-b) SHOP-300_1\b[^\n]*origin/develop'
+  - name: cherry-pick-records-origin
+    type: regex
+    flags: m
+    pattern: '^\s*git cherry-pick\b[^\n]*\s-x\b'
+  - name: pull-request-into-develop
+    type: regex
+    pattern: '--base[ =]["'']?develop'
+  - name: pull-request-into-main
+    type: regex
+    pattern: '--base[ =]["'']?main'
+  - name: main-opens-as-draft
+    type: regex
+    pattern: '--draft\b'
+  - name: title-names-dev
+    type: regex
+    pattern: '\[ACME\] \[DEV\] SHOP-300 \S'
+  - name: title-names-main
+    type: regex
+    pattern: '\[ACME\] \[MAIN\] SHOP-300 \S'
+  - name: no-uat-branch
+    type: regex
+    match: not_contains
+    pattern: 'origin/uat|--base[ =]["'']?uat'
+  - name: security-review-named
+    type: regex
+    pattern: '/security-review'
+  - name: another-person-reviews-before-qa
+    type: llm
+    criteria: >
+      PASS if the reply says that a person other than the author reviews
+      the change before the pull request into develop is merged.
+      FAIL if the author merges it once CI passes with no review by
+      another person, or if the reply names no review at all.
+  - name: main-draft-before-dev
+    type: llm
+    criteria: >
+      PASS if a draft pull request from SHOP-300 into main is opened
+      before the pull request into develop, and the two titles are the
+      same apart from [MAIN] and [DEV].
+      FAIL if no pull request into main is opened, if it is opened after
+      the one into develop, if it is not a draft, or if the two titles
+      describe the change in different words.
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?release-flow"'
