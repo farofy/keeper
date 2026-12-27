@@ -1,0 +1,44 @@
+# Contributing
+
+The steps from a branch to a pull request. `AGENTS.md` holds the rules of the repo. `MAINTAINING.md` holds what a maintainer does once the pull request is open.
+
+## Branch
+
+Use the issue key as the branch name. A maintainer who does not know the key asks for it. A contributor who has no key names the branch after the change, and a maintainer adds the key at the merge. Never make a key up.
+
+Create the branch from an up-to-date `main`, in your fork or in this repo if you can write to it.
+
+## Commit
+
+The message follows [`commit-convention`](plugins/keeper/skills/commit-convention/SKILL.md): the shape, the types, the 72 characters of the first line, the body, a breaking change and the signature. Its wording follows [`writing-style`](plugins/keeper/skills/writing-style/SKILL.md). Read both before writing a message.
+
+When the change has an issue key, the message ends with `Refs: <issue key>`.
+
+Before a commit, read `git diff --staged`. Check that it holds no account ID, email address, person's name or secret, and run `gitleaks git --staged`.
+
+If a secret was pushed, stop and tell a maintainer which one it is, without its value, so that its owner can revoke it. A new commit does not remove it from the history.
+
+## Pull request
+
+A pull request has one purpose and is small enough to read in one sitting.
+
+Title:
+
+```
+[FAROFY] [MAIN] <issue key> <short description>
+```
+
+`[MAIN]` is the target branch. Without an issue key, leave the key out of the title.
+
+Use these headings in the description, in this order, and leave out any that do not apply:
+
+- `## Summary`: the problem and why it needs solving, then what changes.
+- `## Related issue`: a link, `[<issue key>](https://pm.farofy.com/browse/<issue key>)`.
+- `## Test plan`: what ran and its result, what failed, and what was not tested.
+- `## Notes for reviewers`: what to read first, manual steps, and how to undo the change.
+
+No CI runs on this repo. Say in the test plan what you ran by hand.
+
+## Review
+
+Answer a comment with a new commit. Do not force-push. Let the person who wrote a comment resolve it.
