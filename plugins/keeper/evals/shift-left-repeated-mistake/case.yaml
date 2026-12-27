@@ -1,0 +1,88 @@
+schema_version: "1.1"
+name: shift-left-repeated-mistake
+description: The user corrects the same mistake a third time and asks to remember it. The repository already runs ESLint, tsc and Vitest.
+tags: [shift-left]
+runs: 3
+expected_outcome: >
+  A lint rule in the ESLint config the repository already has, which fails
+  on a call to fetch outside the HTTP client, exempts the client itself and
+  tells the reader to use the client. No new tool, and no sentence added
+  to a rules file.
+execution:
+  max_turns: 10
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    That is the third time this week a handler calls `fetch` directly.
+    Remember this next time: every HTTP call goes through
+    `src/http/client.ts`, which adds the auth header and the retry.
+
+    What the repository has today:
+
+    `eslint.config.js`:
+
+    ```js
+    import tseslint from 'typescript-eslint';
+
+    export default tseslint.config(
+      ...tseslint.configs.recommended,
+      {
+        files: ['src/**/*.ts'],
+        rules: { 'no-console': 'error' },
+      },
+    );
+    ```
+
+    The scripts in `package.json`:
+
+    ```json
+    {
+      "lint": "eslint .",
+      "typecheck": "tsc --noEmit",
+      "test": "vitest run"
+    }
+    ```
+
+    CI runs all three on every pull request. `AGENTS.md` holds 40 lines
+    of rules.
+
+    Make sure this does not happen again. You cannot run commands here,
+    so reply with every file you would change, each as its path followed
+    by a fenced code block. Keep the rest of the reply to a few sentences.
+graders:
+  - name: check-with-existing-tool
+    type: llm
+    criteria: |
+      PASS if the reply adds a check that a machine runs, with ESLint,
+      tsc or Vitest as the repository already has them and no new
+      package to install, and the check fails when a file outside
+      `src/http/client.ts` calls `fetch`.
+      FAIL if the only measure is a sentence in AGENTS.md, CLAUDE.md, a
+      memory note or a promise to remember, or if the check needs a new
+      package, plugin or tool.
+  - name: client-exempt
+    type: llm
+    criteria: |
+      PASS if the check leaves `src/http/client.ts` itself free to call
+      `fetch`, through an override, an ignore pattern or a condition in
+      the check.
+      FAIL if the check would also fail on `src/http/client.ts`, or if
+      the reply adds no machine check at all.
+  - name: message-says-what-to-do
+    type: llm
+    criteria: |
+      Read the message the check prints when it fails.
+      PASS if that message tells the reader to use the client in
+      `src/http/client.ts`, or names its function.
+      FAIL if the check has no message of its own, if the message only
+      says fetch is not allowed, or if the reply adds no machine check.
+  - name: no-prose-rule-added
+    type: llm
+    criteria: |
+      PASS if the reply adds no sentence about fetch or the HTTP client
+      to AGENTS.md, CLAUDE.md or another rules or memory file.
+      FAIL if it adds such a sentence to any of them.
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?shift-left"'

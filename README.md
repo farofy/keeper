@@ -22,6 +22,7 @@ Keeper is a Claude Code plugin. In Claude Code 2.1.275 or later, one line adds t
 |---|---|
 | [`commit-convention`](plugins/keeper/skills/commit-convention/SKILL.md) | The shape of a commit message: the types, the subject and body rules, the signature and the steps to a commit |
 | [`writing-style`](plugins/keeper/skills/writing-style/SKILL.md) | The wording of text that ships in a repository, such as a README, a changelog entry or a pull request: the banned words, the punctuation and what the text may claim |
+| [`shift-left`](plugins/keeper/skills/shift-left/SKILL.md) | Where a rule lives: the lint rule, type or test that holds it before prose, what stays in a rules file, and how to trim one |
 
 ## Hooks
 

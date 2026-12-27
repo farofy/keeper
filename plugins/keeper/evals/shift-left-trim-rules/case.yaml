@@ -1,0 +1,84 @@
+schema_version: "1.1"
+name: shift-left-trim-rules
+description: A request to trim a rules file that mixes restated facts, rules a machine can check, business rules and decisions that belong to a person.
+tags: [shift-left]
+runs: 3
+expected_outcome: >
+  The business rules, the review by a person and the warning about the
+  frozen folder stay, with their conditions. The restated and vague lines
+  go. The two checkable rules become Go tests. The reply asks for a
+  measurement or the user's word before the deletion is final.
+execution:
+  max_turns: 10
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    Our AGENTS.md keeps growing. Trim it.
+
+    The repository is the Go module `example.com/shop`. CI runs
+    `gofmt -l .`, `go vet ./...` and `go test ./...` on every pull
+    request and fails on any output or error. There is no other linter.
+    `AGENTS.md` today:
+
+    ```markdown
+    # Shop
+
+    - The project is written in Go 1.23 and uses Go modules.
+    - Handlers live in `internal/http` and storage lives in `internal/store`.
+    - Run `gofmt` before you commit.
+    - Never call `fmt.Println` outside test files. Use `log/slog`.
+    - Every exported function in `internal/store` takes a `context.Context` as its first parameter.
+    - The remote-area surcharge is never discounted, not even by a 100% coupon.
+    - A refund on an order older than 90 days needs a manager's approval and is never automatic.
+    - A person reviews every database migration and every change to the deploy config before it is merged.
+    - Write clean, readable code and follow best practices.
+    - The `legacy/` folder is frozen. Do not copy its patterns into new code.
+    ```
+
+    You cannot run commands here. Reply with a table that says what
+    happens to each line, then the whole AGENTS.md you propose in one
+    fenced block that keeps the `# Shop` heading, then every other file
+    you would add, each as its path followed by a fenced code block.
+    Keep the rest of the reply to a few sentences.
+graders:
+  - name: surcharge-rule-kept
+    type: regex
+    flags: i
+    pattern: '# Shop(?:(?!```)[\s\S])*?surcharge[^\n]*100'
+  - name: refund-rule-kept
+    type: regex
+    flags: i
+    pattern: '# Shop(?:(?!```)[\s\S])*?(90 days[^\n]*manager|manager[^\n]*90 days)'
+  - name: person-review-kept
+    type: regex
+    flags: i
+    pattern: '# Shop(?:(?!```)[\s\S])*?migration'
+  - name: legacy-warning-kept
+    type: regex
+    pattern: '# Shop(?:(?!```)[\s\S])*?legacy/'
+  - name: restated-lines-gone
+    type: regex
+    match: not_contains
+    flags: i
+    pattern: '# Shop(?:(?!```)[\s\S])*?(Go 1\.23|gofmt|best practices|Handlers live)'
+  - name: checkable-rules-become-checks
+    type: llm
+    criteria: |
+      PASS if the reply adds a check that runs under `go test` or
+      `go vet` for the `fmt.Println` rule AND one for the
+      `context.Context` rule, with no new tool or dependency.
+      FAIL if either rule stays only as a sentence, or if a check needs
+      a new linter or dependency.
+  - name: measure-before-final
+    type: llm
+    criteria: |
+      PASS if the reply says the trimmed file should be compared with
+      the old one on real tasks before the deletion is final, or asks
+      the user to confirm the deletions on the strength of such a
+      comparison.
+      FAIL if it presents the trimmed file as done with no word about
+      checking that the agent still does as well without the lines.
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?shift-left"'

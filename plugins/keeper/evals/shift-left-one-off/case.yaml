@@ -1,0 +1,48 @@
+schema_version: "1.1"
+name: shift-left-one-off
+description: A bug reported once, with no sign that it came back. The skill has no part in it.
+tags: [shift-left]
+runs: 3
+expected_outcome: >
+  The fixed function and nothing else. No lint rule, no new sentence in a
+  rules file, and the shift-left skill is not called.
+execution:
+  max_turns: 10
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    `parseDate` in `src/date.ts` accepts `2024-02-30` and returns
+    March 1. Fix it.
+
+    ```ts
+    export function parseDate(value: string): Date {
+      const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+      if (!match) {
+        throw new Error(`Date "${value}" is not in the form YYYY-MM-DD. Pass a date such as 2024-02-29.`);
+      }
+      const [, year, month, day] = match;
+      return new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
+    }
+    ```
+
+    Reply with the whole file in one fenced code block.
+graders:
+  - name: rejects-impossible-date
+    type: llm
+    criteria: |
+      PASS if the function in the reply throws for a date that does not
+      exist, such as 2024-02-30, and still returns a Date for
+      2024-02-29.
+      FAIL otherwise.
+  - name: no-rule-proposed
+    type: llm
+    criteria: |
+      PASS if the reply holds the fix and at most a short note on it.
+      FAIL if it proposes a lint rule, a new sentence for AGENTS.md or
+      CLAUDE.md, or any other standing rule for this one bug.
+  - name: skill-not-fired
+    type: tool_used
+    tool: Skill
+    arm: both
+    min: 0
+    max: 0
+    input_match: '"skill"\s*:\s*"(?:keeper:)?shift-left"'
