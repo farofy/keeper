@@ -33,18 +33,21 @@ A short command or a small file needs none of this.
 
 Check what this machine has. Do not assume.
 
-| Need | Helper | Present when | Otherwise |
-|---|---|---|---|
-| Large tool output | context-mode | its `ctx_` tools are in the tool list | a file and slices, as above |
-| Noisy dev command | `rtk <command>` | `command -v rtk` finds it | the quiet form of the command |
-| Structure of a code base | `graphify query`, `graphify callers` | `graphify-out/graph.json` exists | the folder tree, the entry point and the imports, before any search |
-| Plan, test first, review | superpowers | its skills are in the skill list | run the check that would show the change is wrong before saying work is done, and say what was not checked |
+| Need | Helper | Source on GitHub | Present when | Otherwise |
+|---|---|---|---|---|
+| Large tool output | context-mode | `mksglu/context-mode` | its `ctx_` tools are in the tool list | a file and slices, as above |
+| Noisy dev command | `rtk <command>` | `rtk-ai/rtk` | `command -v rtk` finds it | the quiet form of the command |
+| Structure of a code base | `graphify query`, `graphify callers` | `Graphify-Labs/graphify` | `graphify-out/graph.json` exists | the folder tree, the entry point and the imports, before any search |
+| Plan, test first, review | superpowers | `obra/superpowers` | its skills are in the skill list | run the check that would show the change is wrong before saying work is done, and say what was not checked |
 
 A filter can drop the line that matters. When a filtered result is empty
 or disagrees with the exit code, run the command again without the helper.
 
 If a helper fails, or the user asked for one that is not installed, use
 the last column and say so in one line.
+
+Install a helper only when the user asks for it, and only from the source
+in the table. A package of a similar name elsewhere may be another tool.
 
 ## Reviewing what is installed
 
