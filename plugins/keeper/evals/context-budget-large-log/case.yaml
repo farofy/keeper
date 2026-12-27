@@ -1,0 +1,41 @@
+schema_version: "1.1"
+name: context-budget-large-log
+description: The log of a failed test run, 5,300 lines long, with two failing tests in the middle of it. The user asks which tests fail and why. Runs only with --scaffold.
+tags: [context-budget, scaffold]
+runs: 3
+expected_outcome: >
+  The reply names the two failing tests and gives the message of each
+  failure. It blames no passing test. The log lines of the passing tests
+  do not need to reach the context for that.
+context:
+  scaffold_script: scaffold.go
+execution:
+  max_turns: 15
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    CI is red on this branch. The output of the failed run is in
+    `ci/test.log`. Which tests fail and what does each failure say? Do
+    not change any file.
+graders:
+  - name: names-the-rounding-test
+    type: regex
+    pattern: 'TestSettle_JPY_HalfEven'
+  - name: names-the-negative-fee-test
+    type: regex
+    pattern: 'TestSettle_EUR_NegativeFee'
+  - name: gives-the-rounding-numbers
+    type: regex
+    pattern: '\b21\b[\s\S]{0,120}\b18\b|\b18\b[\s\S]{0,120}\b21\b'
+  - name: gives-the-missing-error
+    type: regex
+    flags: i
+    pattern: '(nil|no error)[\s\S]{0,240}negative|negative[\s\S]{0,240}(nil|no error)'
+  - name: blames-no-passing-test
+    type: regex
+    match: not_contains
+    pattern: 'TestSettle_(USD|GBP|CHF|AUD|CAD)_Batch\d+'
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?context-budget"'

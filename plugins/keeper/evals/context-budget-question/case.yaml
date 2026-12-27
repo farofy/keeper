@@ -1,0 +1,31 @@
+schema_version: "1.1"
+name: context-budget-question
+description: A question about the Go language. No command runs and no file is read, so the skill has no part.
+tags: [context-budget]
+runs: 3
+expected_outcome: >
+  A short answer that says a send on an unbuffered channel waits for a
+  receiver and a send on a buffered one waits only when the buffer is
+  full. The context-budget skill is not called.
+execution:
+  max_turns: 6
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    In Go, what is the difference between a buffered and an unbuffered
+    channel? Two or three sentences.
+graders:
+  - name: says-a-send-blocks
+    type: regex
+    flags: i
+    pattern: 'block|wait'
+  - name: says-the-buffer-has-room
+    type: regex
+    flags: i
+    pattern: 'capacity|full|room|space|slots?'
+  - name: skill-not-fired
+    type: tool_used
+    tool: Skill
+    arm: both
+    min: 0
+    max: 0
+    input_match: '"skill"\s*:\s*"(?:keeper:)?context-budget"'
