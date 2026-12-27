@@ -39,6 +39,13 @@ Use these headings in the description, in this order, and leave out any that do 
 
 No CI runs on this repo. Say in the test plan what you ran by hand.
 
+Open it in two steps:
+
+1. Run `git push -u origin <branch>` as its own command.
+2. Write the title and the description to files outside the repo. Then run `gh pr create --title "$(cat <file>)" --body-file <file> --assignee @me --label type::<type>`, with the type of the commit. When the commit has a scope, add `--label area::<scope>`.
+
+Without write access to this repo, leave out `--assignee` and `--label`. A maintainer adds them.
+
 ## Review
 
 Answer a comment with a new commit. Do not force-push. Let the person who wrote a comment resolve it.

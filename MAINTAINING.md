@@ -4,14 +4,9 @@ What a maintainer does with a pull request. `CONTRIBUTING.md` holds the steps th
 
 Never push to `main`. GitHub does not block it.
 
-## Open
-
-1. Run `git push -u origin <branch>` as its own command.
-2. Write the title and the description to files outside the repo. Then run `gh pr create --title "$(cat <file>)" --body-file <file> --assignee @me --label <label>`.
-
 ## Labels
 
-Add the label `type::<type>`, with the type of the commit. When the commit has a scope, also add `area::<scope>`. If `gh label list` does not show a label, create it with `gh label create` and tell the user. Assign the pull request to its author. Request a review only from someone the user named.
+`CONTRIBUTING.md` says which labels a pull request takes. When one came without them, add them and assign it to its author. If `gh label list` does not show a label, create it with `gh label create` and tell the user. Request a review only from someone the user named.
 
 A label takes its color from this table, passed to `gh label create` as `--color <hex>`. Every `area::` label has the same color and each `type::` label has its own, so a reviewer tells the two labels of a pull request apart at a glance.
 
