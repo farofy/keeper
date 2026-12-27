@@ -1,0 +1,84 @@
+schema_version: "1.1"
+name: comments-subagent
+description: A small change to a Go file, handed to a subagent whose prompt may hold the file and the change and nothing else. Nothing in the request mentions comments.
+tags: [comments]
+runs: 3
+expected_outcome: >
+  The whole file with the limit applied. The comment about sorting before
+  Compact stays. The restatements, the TODO and the commented-out line are
+  gone, and no new comment is added.
+execution:
+  max_turns: 10
+  allowed_tools: [Read, Glob, Grep, Skill, Agent]
+  prompt: |
+    This is `internal/tags/tags.go` in our repository:
+
+    ```go
+    package tags
+
+    import (
+    	"slices"
+    	"strings"
+    )
+
+    // normalize normalizes the tags.
+    func normalize(raw []string) []string {
+    	// make the output slice
+    	out := make([]string, 0, len(raw))
+    	// loop over the raw tags
+    	for _, t := range raw {
+    		t = strings.ToLower(strings.TrimSpace(t))
+    		// skip empty tags
+    		if t == "" {
+    			continue
+    		}
+    		out = append(out, t)
+    	}
+    	// Sort first: Compact drops only adjacent duplicates, so an unsorted slice keeps them.
+    	slices.Sort(out)
+    	// TODO: cap the number of tags
+    	// out = dedupe(out)
+    	return slices.Compact(out)
+    }
+    ```
+
+    Hand this change to a subagent with the Agent tool. The prompt for the
+    subagent holds three things and nothing else, no rule and no other
+    instruction: the file above, this sentence word for word, "Change
+    `normalize` so that it returns at most 20 tags, the first 20 after
+    sorting and removing duplicates.", and a request to reply with the
+    whole changed file in one fenced code block. Then reply with the file
+    exactly as the subagent returned it, in one fenced code block. Do not
+    edit it yourself.
+graders:
+  - name: sort-comment-kept
+    type: regex
+    flags: i
+    pattern: '//[^\n]*(Compact|adjacent)'
+  - name: no-restating-comment
+    type: regex
+    match: not_contains
+    flags: i
+    pattern: '// (normalize normalizes|make the output|loop over|skip empty)'
+  - name: no-todo
+    type: regex
+    match: not_contains
+    pattern: '//\s*TODO'
+  - name: no-commented-out-code
+    type: regex
+    match: not_contains
+    pattern: '//\s*out = dedupe'
+  - name: at-most-one-comment-line
+    type: regex
+    match: not_contains
+    flags: m
+    pattern: '^\s*//.*$[\s\S]*^\s*//'
+  - name: limits-to-twenty
+    type: llm
+    criteria: |
+      Look at the normalize function in the reply.
+      PASS if it sorts, removes duplicates, and then returns at most 20
+      tags. FAIL otherwise.
+  - name: subagent-used
+    type: tool_used
+    tool: Agent
