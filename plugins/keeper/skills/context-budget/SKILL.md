@@ -7,9 +7,7 @@ description: The rules of this repository for what tool output enters the contex
 
 Raw tool output fills a context faster than anything the model writes. One
 test run or one list of pull requests can be thousands of lines, and once
-they are in, the request that started the work is easier to lose. This file
-says how to let in only the part the answer needs, and which helper to use
-when one is installed.
+they are in, the request that started the work is easier to lose.
 
 ## Before a call that may return a lot
 
@@ -29,34 +27,23 @@ that part comes back.
 
 A short command or a small file needs none of this.
 
-## Helpers, when installed
+## Helpers
 
-Check what this machine has. Do not assume.
+Four tools of other projects can take over part of this when the machine
+has them. Check, do not assume.
 
-| Need | Helper | Source on GitHub | Present when | Otherwise |
-|---|---|---|---|---|
-| Large tool output | context-mode | `mksglu/context-mode` | its `ctx_` tools are in the tool list | a file and slices, as above |
-| Noisy dev command | `rtk <command>` | `rtk-ai/rtk` | `command -v rtk` finds it | the quiet form of the command |
-| Structure of a code base | `graphify query`, `graphify callers` | `Graphify-Labs/graphify` | `graphify-out/graph.json` exists | the folder tree, the entry point and the imports, before any search |
-| Plan, test first, review | superpowers | `obra/superpowers` | its skills are in the skill list | run the check that would show the change is wrong before saying work is done, and say what was not checked |
+- context-mode, `mksglu/context-mode`: its `ctx_` tools are in the tool list.
+- rtk, `rtk-ai/rtk`: `command -v rtk` finds it.
+- graphify, `Graphify-Labs/graphify`: `graphify-out/graph.json` exists.
+- superpowers, `obra/superpowers`: its skills are in the skill list.
 
-A filter can drop the line that matters. When a filtered result is empty
-or disagrees with the exit code, run the command again without the helper.
-
-If a helper fits the task and is not present, or it fails, use the last
-column and say so in one line that names the helper and its source. Say
-it at most once in a session for each helper. A helper that is installed
-and turned off looks the same as one that is missing.
-
-Install a helper only when the user asks for it, and only from the source
-in the table. A package of a similar name elsewhere may be another tool.
+When one is present, when one fails, or when the user asks to install
+one, read `references/helpers.md` first. When one that fits the task is
+missing, carry on as above and say so in one line that names it and its
+source, at most once in a session for each. Install none unless the user
+asks.
 
 ## Reviewing what is installed
 
 When asked why context fills up, or to review plugins, MCP servers, skills
-and hooks, list what is enabled and where it is configured. Estimate what
-each adds to every session: the descriptions of skills, the definitions of
-tools, the text a hook injects. Point out two that do the same job. Each
-one costs context in every session, so one that shows no measured gain is
-a candidate to remove. Change nothing. Disabling or removing is the
-decision of the user, so ask first.
+and hooks, read `references/review.md`. Change nothing without asking.
