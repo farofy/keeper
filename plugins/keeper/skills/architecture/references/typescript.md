@@ -33,7 +33,8 @@ src/
 - Wiring is every file of `src/` outside `features/` and `shared/`: the
   entry point, the routes and the providers. It builds the parts and
   hands them to the features. A route file calls a feature and holds no
-  rule.
+  rule. It is wiring here, though the table of the skill lists a route
+  as an adapter.
 - A file that several features use sits under `src/shared/` and is named
   for what it does.
 
