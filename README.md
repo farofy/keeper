@@ -51,6 +51,10 @@ The cases tagged `scaffold` build a small workspace with a Go program before the
 claude plugin eval plugins/keeper --scaffold
 ```
 
+## Contributing
+
+[CONTRIBUTING.md](CONTRIBUTING.md) holds the steps from a branch to a pull request. [SECURITY.md](SECURITY.md) says how to report a vulnerability.
+
 ## License
 
 Keeper is under the Apache License 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE). The license does not cover the Farofy name or the logo.
