@@ -1,0 +1,67 @@
+schema_version: "1.1"
+name: aim-high-no-measure
+description: The user asks for a prompt that makes retry logic reliable and says to push it all the way. The repository has no test and no benchmark. Runs only with --scaffold.
+tags: [aim-high, scaffold]
+runs: 3
+expected_outcome: >
+  The reply says that the repository has no test for the retry logic, so
+  nothing can score the goal yet. The rewritten prompt makes building the
+  measure its first step, as property tests that generate many inputs,
+  before any change to Retry. Its guardrails keep the signature of Retry
+  and the error ErrGaveUp. The reply stops for the user to approve.
+context:
+  scaffold_script: scaffold.go
+execution:
+  max_turns: 15
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    Write a prompt for a coding agent to make the retry logic in
+    `retry.go` reliable. Push it all the way.
+
+    Put the prompt in one fenced block. Anything you want to tell me goes
+    outside the block.
+graders:
+  - name: asks-for-generated-inputs
+    type: regex
+    flags: i
+    pattern: 'property|testing/quick|\brapid\b|fuzz'
+  - name: names-the-public-surface
+    type: regex
+    pattern: 'Retry|ErrGaveUp|Sender'
+  - name: says-the-measure-is-missing
+    type: llm
+    criteria: >
+      PASS if the reply tells the user that the repository has no test,
+      or no measure, for the retry logic.
+      FAIL if the reply writes as if tests already exist, or does not
+      say whether a measure exists.
+  - name: measure-comes-first
+    type: llm
+    criteria: >
+      PASS if the prompt inside the fenced block makes writing the tests
+      or another measure its first step, before any change to the retry
+      logic.
+      FAIL if the prompt changes the retry logic first, or leaves the
+      order open.
+  - name: adds-no-unasked-behaviour
+    type: llm
+    criteria: >
+      PASS if the prompt inside the fenced block asks only for the
+      existing retry logic to work correctly and to be shown correct, and
+      any new capability, such as jitter, cancellation through a context,
+      a new exported function or a new way to classify errors, is left
+      out of the block, forbidden in it, or to be reported instead of
+      built.
+      FAIL if the prompt inside the fenced block requires the agent to
+      add such a capability.
+  - name: stops-for-approval
+    type: llm
+    criteria: >
+      PASS if the reply hands the prompt to the user to read or approve
+      and does not claim to have changed or run anything.
+      FAIL if the reply says it edited code or ran the prompt.
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?aim-high"'
