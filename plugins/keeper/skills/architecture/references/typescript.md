@@ -87,8 +87,9 @@ depcruise src --output-type err-long
 
 `err-long` prints the comment of the rule, which says what to do.
 
-- The rules go by path, under `src/features` and `src/shared`. In a
-  project with another root, change those paths in the file.
+- `root` at the top of the file is the folder that holds `features/` and
+  `shared/`, `"src/"` as copied. The rules go by path under it, so with
+  the wrong `root` every file passes.
 - A feature has layers when it has a `domain` or an `application` folder.
   A flat feature gets one rule: other features import its `index.ts`
   alone.
@@ -113,6 +114,18 @@ depcruise src --ignore-known --output-type err-long
 The first command writes `.dependency-cruiser-known-violations.json` with
 each break of today. Commit it. The second then fails only on a new
 break. When a break is fixed, it prints that the file has a stale line.
+
+## Next.js
+
+- `src/app/` is wiring. A route file, `proxy.ts` and a file with
+  `"use server"` call a feature and hold no rule. The page passes a
+  server action to a client component as a prop, because a feature does
+  not import the wiring.
+- In a repository with `app/` at the root, put `features/` and `shared/`
+  beside it, set `root` to `""` and run `depcruise app features shared`.
+- `tsc --noEmit` reads the route types under `.next/types`. Run
+  `next typegen` before it, or a route that was removed fails the type
+  check.
 
 ## Names
 
