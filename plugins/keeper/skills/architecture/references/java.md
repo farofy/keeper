@@ -97,7 +97,8 @@ message of the first rule ends with what to do.
   of its own package alone.
 - `CORE_ALLOWS` at the top of the file lists the package prefixes of
   libraries that do no IO and that `domain` and `application` may use,
-  such as `"org.jspecify.annotations."`. `CORE_BANS` lists the packages
+  such as `"org.jspecify.annotations."`. `APPLICATION_ALLOWS` lists the
+  ones that `application` alone may use. `CORE_BANS` lists the packages
   and classes of the JDK they may not use. An entry that ends with a dot
   is a package.
 - It reads compiled classes of `src/main`, not source and not tests. A
@@ -122,6 +123,25 @@ folder it writes. The test then fails only on a new break. When a break
 is fixed, the test takes it out of the store, so commit that change too.
 Without a store, a frozen rule fails with
 `Creating new violation store is disabled`.
+
+## Spring Boot
+
+- Spring finds a bean, an entity and a repository interface that are not
+  `public`, so the surface rule holds as it is. The class with
+  `@SpringBootApplication` sits in the base package.
+- `domain` carries no annotation. `application` may carry `@Service` and
+  `@Transactional`, and nothing else of Spring. That is the one exception
+  to the rule on annotations above. Set it in the layout test, and leave
+  `CORE_ALLOWS` and the classes as they are:
+
+  ```java
+  static final List<String> APPLICATION_ALLOWS =
+          List.of("org.springframework.stereotype.", "org.springframework.transaction.annotation.");
+  ```
+
+- An adapter with `@Component` implements an interface of `application`,
+  and Spring passes it in.
+- ArchUnit 1.5.1 runs on the JUnit 6.1 that Spring Boot 4.2 brings.
 
 ## Names
 
