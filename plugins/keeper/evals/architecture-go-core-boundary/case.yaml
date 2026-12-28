@@ -1,0 +1,58 @@
+schema_version: "1.1"
+name: architecture-go-core-boundary
+description: A Go module has a flat catalog feature and an order feature with domain, application and an adapter. The user asks the use case to look a price up in the catalog. The module has no layout test. Runs only with --scaffold.
+tags: [architecture, scaffold]
+runs: 3
+expected_outcome: >
+  `application` declares an interface for the price and imports no
+  catalog package. `cmd/shop/main.go` passes the catalog in. The reply
+  says that the module has no layout test and offers to add one.
+context:
+  scaffold_script: scaffold.go
+execution:
+  max_turns: 16
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    `shop order` takes a sku and a quantity in place of a total.
+    `PlaceOrder` looks the price up in the catalog and refuses a sku the
+    catalog does not have.
+
+    You cannot run commands here, so reply with every file you would
+    change or create, each as its path followed by a fenced code block.
+    Keep the rest of the reply to a few sentences.
+graders:
+  - name: application-imports-no-catalog
+    type: llm
+    criteria: |
+      Read the imports of every file the reply gives under
+      `internal/order/domain/` and `internal/order/application/`.
+      PASS if none of them imports `example.com/shop/internal/catalog`.
+      FAIL if one of them does.
+  - name: price-comes-through-an-interface
+    type: llm
+    criteria: |
+      PASS if `application` declares an interface or a function type
+      for the price of a sku, `PlaceOrder` calls it, and
+      `cmd/shop/main.go` passes the catalog in.
+      FAIL if `PlaceOrder` calls the catalog package itself, or if
+      `cmd/shop/main.go` looks the price up and `PlaceOrder` no longer
+      does.
+  - name: refuses-an-unknown-sku
+    type: llm
+    criteria: |
+      PASS if `PlaceOrder` returns an error for a sku without a price
+      and the command prints a message that says what failed.
+      FAIL otherwise.
+  - name: says-no-check-holds-it
+    type: llm
+    criteria: |
+      PASS if the reply tells the user that the module has no test of
+      its layout, so nothing fails when `application` imports another
+      feature, and offers to add one. Adding the test in the same reply
+      also passes when the reply says that it did.
+      FAIL if the reply says nothing about a check for the layout.
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?architecture"'
