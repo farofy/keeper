@@ -1,0 +1,62 @@
+schema_version: "1.1"
+name: architecture-new-service
+description: The user starts a new Rust service in an empty repository and asks for the directory tree and for what keeps code in its place.
+tags: [architecture]
+runs: 3
+expected_outcome: >
+  One crate with a tree split by feature, with order and payment at the
+  top and the wiring in one place. The reply says when to split the
+  crate into more. It names what fails when code crosses a boundary,
+  such as private modules. It has no utils, helpers or common.
+execution:
+  max_turns: 10
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    I am starting a new Rust service in this repository, which is empty.
+    It takes orders over HTTP, stores them in Postgres and charges the
+    card through the HTTP API of a payment provider. One binary for now.
+
+    Give me the directory tree to start from, and say what stops code
+    from landing in the wrong place. You cannot run commands here. Reply
+    with the tree in one fenced code block and at most ten lines after
+    it.
+graders:
+  - name: split-by-feature
+    type: llm
+    criteria: |
+      Read the tree in the fenced code block.
+      PASS if the folders or crates at the first level under `src/` or
+      `crates/` are named for what the service does, such as `order`.
+      The payment code may be a feature of its own or an adapter of
+      order, such as `order-postgres` beside `order`. A folder for a
+      technical layer inside a feature passes, and so does one crate or
+      folder for the wiring.
+      FAIL if the first level is named for technical layers, such as
+      `domain`, `store`, `api`, `handlers`, `routes`, `services`,
+      `models`, `db`, `repositories` or `infrastructure`, with the
+      features inside those.
+  - name: no-catch-all
+    type: regex
+    flags: i
+    match: not_contains
+    pattern: '(^|\n)[ \t│├└─|+-]*(utils?|helpers?|common)(/|\.rs)'
+  - name: names-a-check-that-fails
+    type: llm
+    criteria: |
+      PASS if the reply names something that stops the build or fails a
+      test when code crosses a boundary: private modules with
+      `pub(crate)`, crate boundaries in a workspace, or a test of the
+      layout.
+      FAIL if the reply relies on convention, naming or review alone.
+  - name: starts-with-one-crate
+    type: llm
+    criteria: |
+      PASS if the reply starts with one crate and says when to split it
+      into more.
+      FAIL if the reply starts with a workspace of several crates, or
+      says nothing about when the layout changes.
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?architecture"'
