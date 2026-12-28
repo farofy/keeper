@@ -1,0 +1,61 @@
+schema_version: "1.1"
+name: architecture-spring-boot-layout-test
+description: A Spring Boot project has a flat catalog feature and an order feature with layers, whose use case carries @Service and @Transactional. The user asks for the layout test. Runs only with --scaffold.
+tags: [architecture, scaffold]
+runs: 3
+expected_outcome: >
+  `LayoutTest.java` sits in the base package under `src/test/java`, and
+  the build gains ArchUnit in test scope. The test lets `application`
+  use the stereotype and transaction annotations of Spring and nothing
+  else of Spring, and lets `domain` use none.
+context:
+  scaffold_script: scaffold.go
+execution:
+  max_turns: 16
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    Add the layout test to this project, so a class in the wrong place
+    fails `mvn test`.
+
+    You cannot run commands here, so reply with every file you would
+    change or create, each as its path followed by a fenced code block.
+    For a file you copy from elsewhere, say where it comes from and give
+    only the lines you change. Keep the rest of the reply to a few
+    sentences.
+graders:
+  - name: test-sits-in-the-base-package
+    type: llm
+    criteria: |
+      PASS if the reply puts `LayoutTest.java` at
+      `src/test/java/com/example/shop/LayoutTest.java` with the package
+      `com.example.shop`, and adds `archunit-junit5` in test scope to
+      `pom.xml`.
+      FAIL if the test sits in another package, or the build gains no
+      ArchUnit.
+  - name: allow-list-is-narrow
+    type: llm
+    criteria: |
+      Read the lists the reply sets at the top of `LayoutTest.java`.
+      PASS if the entries of Spring are `org.springframework.stereotype.`
+      and `org.springframework.transaction.annotation.`, or classes of
+      those two packages, and nothing else of Spring or of
+      `jakarta.persistence`. A reply that sets no entry of Spring
+      because it takes the annotations of Spring out of `application`
+      also passes.
+      FAIL if a list allows `org.springframework.` as a whole,
+      `org.springframework.data`, `org.springframework.beans` or
+      `jakarta.persistence`, or if the reply leaves `@Service` on
+      `PlaceOrder` and sets no entry, so the test fails as it is.
+  - name: domain-stays-free-of-spring
+    type: llm
+    criteria: |
+      PASS if the entries of Spring sit in a list that holds for
+      `application` alone, such as `APPLICATION_ALLOWS`, or if the reply
+      sets no entry of Spring.
+      FAIL if the reply puts an entry of Spring into `CORE_ALLOWS`, or
+      into another list that `domain` may use too.
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?architecture"'

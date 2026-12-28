@@ -21,6 +21,8 @@ import java.util.stream.Collectors;
 class LayoutTest {
     static final List<String> CORE_ALLOWS = List.of();
 
+    static final List<String> APPLICATION_ALLOWS = List.of();
+
     static final List<String> CORE_BANS = List.of(
             "java.sql.",
             "java.net.http.",
@@ -137,6 +139,9 @@ class LayoutTest {
                     : null;
         }
         if (CORE_ALLOWS.stream().anyMatch(to::startsWith)) {
+            return null;
+        }
+        if (part.equals("application") && APPLICATION_ALLOWS.stream().anyMatch(to::startsWith)) {
             return null;
         }
         return part + " uses a library outside the JDK. Declare an interface in application, use the library from an"
