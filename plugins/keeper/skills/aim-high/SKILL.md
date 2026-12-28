@@ -31,6 +31,8 @@ not have. Before writing, find:
   code in question the tests cover
 - the public surface that other code depends on: exported API, file
   formats, command-line flags, stored data
+- how the app is started and which tool can drive it, when the change
+  reaches something a person sees
 
 If the repository has no measure for the goal, say so and make building
 one the first step. A number that nothing can read ends in a claim.
@@ -57,6 +59,7 @@ few seconds.
 | Removing code | The existing test suite, unchanged and passing |
 | A bug that was fixed | A property test that generates many inputs |
 | An invariant of the system | A formal proof, or a counterexample |
+| What a person sees or does | The same user flow, walked before and after |
 
 Raise the goal along the axis the request names. Behaviour the code does
 not have today, such as a new option or a new exported function, is a
@@ -78,6 +81,12 @@ read this file:
 - Gaming the measure is failure, not success: editing the benchmark to
   look good, deleting a test or weakening one so that it passes.
 
+When the change reaches what a person sees or does, a screen, a flow or
+the behaviour of the running app, passing tests are not enough. Read
+`references/user-check.md` and write its steps, its evidence and its
+limits into the prompt too. A change with nothing to look at needs no
+such check.
+
 Then stop and let the user read it. Do not run the new prompt until the
 user says so.
 
@@ -86,8 +95,11 @@ user says so.
 - Work on a branch of its own. Leave the main branch alone.
 - Ask before deleting data or touching infrastructure, a database or a
   deploy.
+- Where `references/user-check.md` applies, walk the user flow before
+  the first edit and again after the last one.
 - End with a report: the goal that was set, the number reached, whether
-  each guardrail still holds with the evidence, and what was not done.
+  each guardrail still holds with the evidence, each file of a user
+  check with what it shows, and what was not done.
 
 ## Two modes that cost more
 

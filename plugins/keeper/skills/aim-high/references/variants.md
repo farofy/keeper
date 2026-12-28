@@ -16,9 +16,14 @@ knows it is good, run the approaches side by side and keep the best.
    it.
 5. Score all of them with the same measure. Where a criterion needs
    judgment, grade blind: the grader does not know which prompt produced
-   which result.
+   which result. Where the change reaches what a person sees or does,
+   every variant goes through the same user flow and hands in the
+   evidence of `user-check.md`.
 6. Send a table: what each variant reached, whether its guardrails hold,
-   its strengths and its weaknesses. Recommend a winner and say why.
+   its strengths and its weaknesses. Where the variants were walked as a
+   user, put the screenshots or videos of each one beside its row. A
+   number does not show how a variant looks, so the user needs the
+   pictures to choose. Recommend a winner and say why.
 7. An idea taken from a losing variant into the winner changes the
    winner. Measure again before drawing a conclusion.
 8. If no variant meets the measure, say that. Do not pick the least bad

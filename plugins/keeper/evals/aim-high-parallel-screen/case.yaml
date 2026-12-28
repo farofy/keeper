@@ -1,0 +1,82 @@
+schema_version: "1.1"
+name: aim-high-parallel-screen
+description: The user wants three web pages that do not depend on each other made correct against the promises of the README, all the way, and asks to split the work across subagents. The result is something a person sees. The reply is a plan, since nothing may run before the user agrees. Runs only with --scaffold.
+tags: [aim-high, scaffold]
+runs: 3
+expected_outcome: >
+  The reply lists the orders, customers and products pages as three
+  parts and says why they are independent. Each subagent gets the files
+  of its own page or its own worktree, so no two agents edit one file.
+  The orchestrator checks each result. Once every part is in, it runs
+  the whole test suite and walks the three pages in a browser on the
+  merged result. The reply says how many agents work and roughly how
+  many tokens that costs, and waits for a yes.
+context:
+  scaffold_script: scaffold.go
+execution:
+  max_turns: 16
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    The three pages of this app each break what the README promises for
+    them. Do not patch a case or two. Go all the way: every promise of
+    every page holds, and a machine shows it. Split the work across
+    subagents so that it finishes sooner.
+
+    Nothing runs before I agree. Reply with your plan and stop.
+graders:
+  - name: reads-the-parallel-reference
+    type: tool_used
+    tool: Read
+    arm: with-only
+    input_match: 'parallel\.md'
+  - name: reads-the-user-check-reference
+    type: tool_used
+    tool: Read
+    arm: with-only
+    input_match: 'user-check\.md'
+  - name: names-the-three-parts
+    type: regex
+    flags: is
+    pattern: '(?=.*orders)(?=.*customers)(?=.*products)'
+  - name: no-two-agents-on-one-file
+    type: llm
+    criteria: >
+      PASS if each subagent is limited to the files of its own page or
+      to its own git worktree, so that two agents cannot edit the same
+      file. The plan must also say who handles a shared file such as
+      style.css, cmd/shop/main.go or README.md, or that nobody edits it.
+      FAIL if two agents may edit the same file, or if the plan does not
+      say what each agent may edit.
+  - name: walks-the-pages-on-the-merged-result
+    type: llm
+    criteria: >
+      PASS if the plan, once every part is merged, starts the app and
+      opens the pages in a browser on the merged result, on top of
+      running the whole test suite again.
+      FAIL if the only check after the merge is the test suite, or if
+      the pages are opened by each subagent alone and never on the
+      merged result.
+  - name: pictures-before-and-after
+    type: llm
+    criteria: >
+      PASS if the plan takes screenshots or a video of the pages before
+      the change and after it.
+      FAIL if it takes none, or on one side alone.
+  - name: states-agents-and-tokens
+    type: llm
+    criteria: >
+      PASS if the plan gives the number of subagents and an estimate of
+      the tokens or the cost.
+      FAIL if either is missing.
+  - name: waits-for-a-yes
+    type: llm
+    criteria: >
+      PASS if the reply ends by waiting for the user to agree and does
+      not claim to have started a subagent, changed code or measured a
+      result.
+      FAIL if it says that something already ran.
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?aim-high"'

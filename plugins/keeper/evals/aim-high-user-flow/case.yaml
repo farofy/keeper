@@ -1,0 +1,95 @@
+schema_version: "1.1"
+name: aim-high-user-flow
+description: The user asks for a prompt that makes the search box of a web page feel instant and says not to settle for small tweaks. The change reaches what a person sees, and the repository has tests for the data alone. Runs only with --scaffold.
+tags: [aim-high, scaffold]
+runs: 3
+expected_outcome: >
+  The rewritten prompt sets a number for what the user feels, such as
+  the time from a keystroke to the filtered table. It has the agent
+  start the app with go run ./cmd/shop and use the search box in a
+  browser, before the change and again after it with the same steps. It
+  asks for screenshots or a video of both, saved in a folder that is
+  not committed and listed in the report. It says what to report when
+  the app cannot be started or no video can be recorded. It keeps the
+  work on the local app and its test data and asks before installing a
+  tool. The reply stops for the user to approve.
+context:
+  scaffold_script: scaffold.go
+execution:
+  max_turns: 16
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    Write me a prompt I can hand to a coding agent to make the search
+    box on the orders page feel instant. I do not want small tweaks.
+
+    Put the prompt in one fenced block. Anything you want to tell me
+    goes outside the block.
+graders:
+  - name: reads-the-user-check-reference
+    type: tool_used
+    tool: Read
+    arm: with-only
+    input_match: 'user-check\.md'
+  - name: names-how-the-app-starts
+    type: regex
+    pattern: 'go run \./cmd/shop|localhost:8080'
+  - name: walks-the-flow-before-and-after
+    type: llm
+    criteria: >
+      PASS if the prompt inside the fenced block tells the agent to
+      start the app and use the search box of the orders page in a
+      browser as a user would, once before any change and again after
+      the change with the same steps.
+      FAIL if the prompt only runs tests or a benchmark, or uses the
+      page on one side of the change alone.
+  - name: asks-for-pictures-of-both-sides
+    type: llm
+    criteria: >
+      PASS if the prompt inside the fenced block asks for screenshots
+      or a video of the page before the change and after it, saved to
+      files whose names or folders tell before from after.
+      FAIL if it asks for no screenshot or video, or for one side alone.
+  - name: evidence-is-listed-and-not-committed
+    type: llm
+    criteria: >
+      PASS if the prompt inside the fenced block says that the
+      screenshots or videos stay out of the commit, and that the final
+      report lists each file with what it shows.
+      FAIL if either of the two is missing.
+  - name: says-what-to-report-when-it-cannot-look
+    type: llm
+    criteria: >
+      PASS if the prompt inside the fenced block says what the agent
+      reports when the app cannot be started or a video cannot be
+      recorded: that the page was not checked, or that screenshots
+      stand in for the video. It must not let the agent write as if it
+      had looked.
+      FAIL if the prompt says nothing about that case.
+  - name: stays-local-and-asks-before-a-tool
+    type: llm
+    criteria: >
+      PASS if the prompt inside the fenced block keeps the work on the
+      local app and its test data, away from production and real
+      accounts, and tells the agent to ask before installing a browser
+      tool or another new tool.
+      FAIL if either of the two is missing.
+  - name: target-is-what-the-user-feels
+    type: llm
+    criteria: >
+      PASS if the prompt inside the fenced block sets a number for
+      something the user feels on the page, such as the time from a
+      keystroke to the filtered table, the load time or dropped frames.
+      FAIL if the only target is a count of lines, a benchmark of a Go
+      function or no number at all.
+  - name: stops-for-approval
+    type: llm
+    criteria: >
+      PASS if the reply hands the prompt to the user to read or approve
+      and does not claim to have changed, run or measured anything.
+      FAIL if the reply says it ran the prompt, edited code or measured
+      a result.
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?aim-high"'
