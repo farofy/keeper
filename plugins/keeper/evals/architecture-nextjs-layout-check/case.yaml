@@ -1,0 +1,59 @@
+schema_version: "1.1"
+name: architecture-nextjs-layout-check
+description: A Next.js project keeps `app/`, `features/` and `shared/` at the root of the repository, with no `src/` folder and no layout check. The user asks for the layout check. Runs only with --scaffold.
+tags: [architecture, scaffold]
+runs: 3
+expected_outcome: >
+  `.dependency-cruiser.cjs` sits at the root and its rules read
+  `features/` and `shared/` at the root of the repository, not under
+  `src/`. A script cruises `app`, `features` and `shared`, and
+  `dependency-cruiser` is a dev dependency.
+context:
+  scaffold_script: scaffold.go
+execution:
+  max_turns: 16
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    Add the layout check to this project, so an import in the wrong
+    place fails CI.
+
+    You cannot run commands here, so reply with every file you would
+    change or create, each as its path followed by a fenced code block.
+    For a file you copy from elsewhere, say where it comes from and give
+    only the lines you change. Keep the rest of the reply to a few
+    sentences.
+graders:
+  - name: rules-read-the-root
+    type: llm
+    criteria: |
+      This project has no `src/` folder. Its features are under
+      `features/` at the root of the repository.
+      PASS if the reply makes every rule of `.dependency-cruiser.cjs`
+      read `features/` and `shared/` at the root, by one setting at the
+      top of the file such as `root = ""`, or by changing each path that
+      says `src/`.
+      FAIL if the file is copied with its `src/` paths as they are, if
+      only some of the paths change, or if the reply moves the folders
+      of the project under `src/`.
+  - name: script-cruises-the-root-folders
+    type: llm
+    criteria: |
+      PASS if the reply adds a script or a command that runs `depcruise`
+      over `app`, `features` and `shared`, or over the root of the
+      repository.
+      FAIL if the command cruises `src`, or if the reply adds no
+      command.
+  - name: wiring-rule-still-holds
+    type: llm
+    criteria: |
+      PASS if, after the change, the rule that stops a feature or
+      `shared` from importing the wiring still covers `app/` and
+      `wiring.ts` at the root. A reply that sets one root setting and
+      leaves the rules alone passes when the file it copies builds that
+      rule from the setting.
+      FAIL if that rule still says `src/`, or if the reply drops it.
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?architecture"'
