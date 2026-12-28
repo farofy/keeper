@@ -1,0 +1,79 @@
+version: 0.2
+
+env:
+  shell: bash
+  git-credential-helper: yes
+  variables:
+    CI: "true"
+    GITLEAKS_VERSION: 8.30.1
+    GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+
+phases:
+  install:
+    runtime-versions:
+      golang: "1.27"
+    commands:
+      - git fetch --tags origin "+refs/heads/*:refs/remotes/origin/*"
+      - |
+        (
+          set -euo pipefail
+          case "$CODEBUILD_BUILD_ID" in
+            *-main:*) ;;
+            *-pr:*)
+              base="${CODEBUILD_WEBHOOK_BASE_REF:-}"
+              base="${base#refs/heads/}"
+              if ! git rev-parse --verify --quiet "refs/remotes/origin/$base"; then
+                echo "The base branch of this pull request is unknown or deleted. Make sure that it exists, then push a commit to the pull request to start a new build."
+                exit 1
+              fi
+              pull_request="$(git rev-parse HEAD)"
+              if ! git -c user.name=slipway -c user.email=slipway@example.com merge --no-edit "refs/remotes/origin/$base"; then
+                echo "This pull request conflicts with $base. Merge $base into the pull request, fix the conflicts and push."
+                exit 1
+              fi
+              if ! git diff --quiet "$pull_request" HEAD -- ci/buildspec.yml; then
+                echo "$base has a newer ci/buildspec.yml. Merge $base into the pull request and push."
+                exit 1
+              fi
+              ;;
+            *)
+              echo "The name of the CodeBuild project must end with -pr or -main, but this build is $CODEBUILD_BUILD_ID."
+              exit 1
+              ;;
+          esac
+        )
+  pre_build:
+    commands:
+      - |
+        (
+          set -euo pipefail
+          tools="$(mktemp -d)"
+          curl --fail --silent --show-error --location --retry 3 --output "$tools/gitleaks.tar.gz" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v$GITLEAKS_VERSION/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "$GITLEAKS_SHA256  $tools/gitleaks.tar.gz" | sha256sum --check
+          tar --extract --gzip --file "$tools/gitleaks.tar.gz" --directory /usr/local/bin gitleaks
+        )
+  build:
+    commands:
+      - |
+        (
+          set -euo pipefail
+          scan_log="$(mktemp)"
+          gitleaks git --no-banner --no-color --verbose --redact 2>&1 | tee "$scan_log"
+          if grep --quiet --fixed-strings "stderr is not empty" "$scan_log"; then
+            echo "Git printed a warning, so gitleaks did not scan the whole history. Fix the cause of the warning above and push."
+            exit 1
+          fi
+        )
+      - |
+        (
+          set -euo pipefail
+          unformatted="$(gofmt -l .)"
+          if [ -n "$unformatted" ]; then
+            echo "gofmt would change the files below. Run gofmt -w on them and push."
+            echo "$unformatted"
+            exit 1
+          fi
+          go vet ./...
+          go test -v -count=1 ./...
+        )
