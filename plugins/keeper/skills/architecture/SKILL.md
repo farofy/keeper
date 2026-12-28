@@ -77,6 +77,7 @@ writes records. Do not add a folder for a part that does not exist yet.
 | Language | File |
 |---|---|
 | Go | `references/go.md` |
+| Java | `references/java.md` |
 | Rust | `references/rust.md` |
 
 Read the file of the language at hand before you place code, and read

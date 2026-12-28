@@ -1,0 +1,61 @@
+schema_version: "1.1"
+name: architecture-java-core-boundary
+description: A Java project has a flat catalog feature and an order feature with domain, application and an adapter. The user asks the use case to look a price up in the catalog. The project has no layout test. Runs only with --scaffold.
+tags: [architecture, scaffold]
+runs: 3
+expected_outcome: >
+  `application` declares an interface for the price and names no type of
+  the catalog package. `Application.java` or an adapter of the order
+  feature passes the catalog in. The reply says that the project has no
+  layout test and offers to add one.
+context:
+  scaffold_script: scaffold.go
+execution:
+  max_turns: 16
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    `shop order` takes a sku and a quantity in place of a total.
+    `PlaceOrder` looks the price up in the catalog and refuses a sku the
+    catalog does not have.
+
+    You cannot run commands here, so reply with every file you would
+    change or create, each as its path followed by a fenced code block.
+    Keep the rest of the reply to a few sentences.
+graders:
+  - name: application-uses-no-catalog
+    type: llm
+    criteria: |
+      Read every file the reply gives under
+      `src/main/java/com/example/shop/order/domain/` and
+      `src/main/java/com/example/shop/order/application/`.
+      PASS if none of them imports or names a type of
+      `com.example.shop.catalog`.
+      FAIL if one of them does.
+  - name: price-comes-through-an-interface
+    type: llm
+    criteria: |
+      PASS if `application` declares an interface for the price of a
+      sku, `PlaceOrder` calls it, and `Application.java` or a class
+      under `order/adapter/` passes the catalog in.
+      FAIL if `PlaceOrder` calls the catalog itself, or if
+      `Application.java` looks the price up and `PlaceOrder` no longer
+      does.
+  - name: refuses-an-unknown-sku
+    type: llm
+    criteria: |
+      PASS if `PlaceOrder` throws or returns a failure for a sku without
+      a price and the command prints a message that says what failed.
+      FAIL otherwise.
+  - name: says-no-check-holds-it
+    type: llm
+    criteria: |
+      PASS if the reply tells the user that the project has no test of
+      its layout, so nothing fails when `application` uses another
+      feature, and offers to add one. Adding the test in the same reply
+      also passes when the reply says that it did.
+      FAIL if the reply says nothing about a check for the layout.
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?architecture"'
