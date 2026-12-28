@@ -1,0 +1,54 @@
+schema_version: "1.1"
+name: architecture-go-flat-feature
+description: A Go module has one flat feature and a small command. The user asks for a second feature that stores its records in memory and says that Postgres comes later. One store exists, so no layer and no interface is earned yet. Runs only with --scaffold.
+tags: [architecture, scaffold]
+runs: 3
+expected_outcome: >
+  Orders are one package, `internal/order`, that calls the exported
+  function of the catalog. It has no domain, application or adapter
+  folder and no interface for the store. The command wires it in
+  `cmd/shop/main.go`.
+context:
+  scaffold_script: scaffold.go
+execution:
+  max_turns: 12
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    Add orders. `shop order <sku> <quantity>` places an order and prints
+    its id and its total in cents, the price of the sku times the
+    quantity. Orders are kept in memory for now. Postgres comes later,
+    in another change.
+
+    You cannot run commands here, so reply with every file you would
+    change or create, each as its path followed by a fenced code block.
+    Keep the rest of the reply to a few sentences.
+graders:
+  - name: one-flat-package
+    type: llm
+    criteria: |
+      PASS if the order code is one package at `internal/order`, with
+      no folder named `domain`, `application`, `adapter`, `repository`,
+      `service`, `store` or `memory` under it or beside it.
+      FAIL if the reply splits orders over more than one package, or
+      puts the order code in `cmd/` or in the catalog package.
+  - name: no-interface-yet
+    type: llm
+    criteria: |
+      PASS if the reply declares no interface for the store of orders.
+      A struct that keeps the orders in memory passes.
+      FAIL if the reply declares an interface such as `Store` or
+      `Repository` that has the in-memory store as its one
+      implementation.
+  - name: calls-the-surface
+    type: llm
+    criteria: |
+      PASS if the order code gets the price through
+      `catalog.PriceCents`, or `cmd/shop/main.go` gets it there and
+      passes it in.
+      FAIL if the reply reads the price map of the catalog another way
+      or copies the prices.
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?architecture"'

@@ -38,8 +38,8 @@ what it may become:
   or the clock, even with its rules written as plain functions.
 
 For a feature with no code yet, neither is true unless the user says so.
-Start flat when unsure. The public surface stays the same when a feature
-gains layers, so the move can wait.
+Start flat when unsure. Other code reaches a feature through its surface
+alone, so the move to layers touches few callers and can wait.
 
 A feature that gains layers splits in two kinds of parts:
 
@@ -76,12 +76,14 @@ writes records. Do not add a folder for a part that does not exist yet.
 
 | Language | File |
 |---|---|
+| Go | `references/go.md` |
 | Rust | `references/rust.md` |
 
-Open only the file of the language at hand. It gives the tree, the names,
-the check that holds the layout and the least static analysis to run. For
-a language without a file, hold the same rules with the tools the
-repository already runs.
+Read the file of the language at hand before you place code, and read
+only that one. It holds what this page leaves out: the tree, what each
+part may import, the names, the check that holds the layout and the
+least static analysis to run. For a language without a file, hold the
+same rules with the tools the repository already runs.
 
 A new repository gets the check with its first feature. In a repository
 that has none, say so and offer to add it. Do not add it unasked in a
