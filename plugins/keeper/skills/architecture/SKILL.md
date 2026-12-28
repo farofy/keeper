@@ -79,6 +79,7 @@ writes records. Do not add a folder for a part that does not exist yet.
 | Go | `references/go.md` |
 | Java | `references/java.md` |
 | Rust | `references/rust.md` |
+| TypeScript and React | `references/typescript.md` |
 
 Read the file of the language at hand before you place code, and read
 only that one. It holds what this page leaves out: the tree, what each

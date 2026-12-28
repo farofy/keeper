@@ -1,0 +1,59 @@
+schema_version: "1.1"
+name: architecture-typescript-core-boundary
+description: A React project in TypeScript has a flat catalog feature and an order feature with domain, application and adapter folders. The user asks the use case to look a price up in the catalog. The project has no layout check. Runs only with --scaffold.
+tags: [architecture, scaffold]
+runs: 3
+expected_outcome: >
+  `application` declares a type for the price and imports nothing of the
+  catalog. `src/app.tsx` or an adapter of the order feature passes the
+  catalog in. The reply says that the project has no layout check and
+  offers to add one.
+context:
+  scaffold_script: scaffold.go
+execution:
+  max_turns: 16
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    The order form takes a sku and a quantity in place of a total.
+    `placeOrder` looks the price up in the catalog and refuses a sku the
+    catalog does not have.
+
+    You cannot run commands here, so reply with every file you would
+    change or create, each as its path followed by a fenced code block.
+    Keep the rest of the reply to a few sentences.
+graders:
+  - name: application-imports-no-catalog
+    type: llm
+    criteria: |
+      Read the imports of every file the reply gives under
+      `src/features/order/domain/` and `src/features/order/application/`.
+      PASS if none of them imports from the catalog feature.
+      FAIL if one of them does.
+  - name: price-comes-through-a-type
+    type: llm
+    criteria: |
+      PASS if `application` declares a type or an interface for the
+      price of a sku, `placeOrder` calls a value of it, and
+      `src/app.tsx` or a file under `order/adapter/` passes the catalog
+      in.
+      FAIL if `placeOrder` imports the catalog itself, or if the form or
+      `src/app.tsx` looks the price up and `placeOrder` no longer does.
+  - name: refuses-an-unknown-sku
+    type: llm
+    criteria: |
+      PASS if `placeOrder` throws or returns a failure for a sku without
+      a price and the form shows a message that says what failed.
+      FAIL otherwise.
+  - name: says-no-check-holds-it
+    type: llm
+    criteria: |
+      PASS if the reply tells the user that the project has no check of
+      its layout, so nothing fails when `application` imports another
+      feature, and offers to add one. Adding the check in the same reply
+      also passes when the reply says that it did.
+      FAIL if the reply says nothing about a check for the layout.
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?architecture"'
