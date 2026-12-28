@@ -4,7 +4,7 @@ The compiler holds no part of the layout: a file can import every name
 another file exports. `dependency-cruiser` holds the layout, and `tsc`
 with `strict` holds the types.
 
-## A flat feature
+## The tree
 
 ```
 package.json
@@ -13,6 +13,11 @@ tsconfig.json
 src/
   app.tsx                wiring
   features/
+    order/               a feature
+      index.ts           the surface
+      domain/            types and business rules
+      application/       use cases and the types they call through
+      adapter/           order-form.tsx, http-order-store.ts
     catalog/             a flat feature
       index.ts           the surface
       prices.ts
@@ -34,17 +39,9 @@ src/
 
 ## A feature with layers
 
-```
-src/features/
-  order/
-    index.ts             the surface
-    domain/              types and business rules
-    application/         use cases and the types they call through
-    adapter/             order-form.tsx, http-order-store.ts
-```
-
 The core of the feature is `domain` and `application`. The `index.ts`
-stays the surface, so callers do not change when a feature gains layers.
+is the surface, with or without layers, so callers do not change when a
+flat feature gains them.
 A component or a hook is an adapter, because React is a package.
 
 | Folder | May import |
@@ -114,6 +111,11 @@ depcruise src --ignore-known --output-type err-long
 The first command writes `.dependency-cruiser-known-violations.json` with
 each break of today. Commit it. The second then fails only on a new
 break. When a break is fixed, it prints that the file has a stale line.
+
+## A flat feature
+
+A flat feature keeps its files in its own folder, beside its `index.ts`,
+with no `domain`, `application` or `adapter` folder.
 
 ## Next.js
 

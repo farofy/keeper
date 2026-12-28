@@ -28,7 +28,7 @@ Keeper is a Claude Code plugin. In Claude Code 2.1.275 or later, one line adds t
 | [`release-flow`](plugins/keeper/skills/release-flow/SKILL.md) | How an issue moves through Dev and UAT to main: code on a branch cut from main, a cherry-pick on a numbered branch for each environment, and the checks before the pull request into main is ready |
 | [`aim-high`](plugins/keeper/skills/aim-high/SKILL.md) | How to turn a task for a coding agent into an ambitious goal that a machine can check: the target, the measure that scores it, the guardrails that must not break, and when to run several variants or split the work |
 | [`showdown`](plugins/keeper/skills/showdown/SKILL.md) | A check of a finished feature before its commit: one other agent tries to break it and reports only the bugs it reproduced, and each of those gets a failing test before its fix |
-| [`architecture`](plugins/keeper/skills/architecture/SKILL.md) | Where code goes in a repository: a folder for each feature, dependencies that point inward, a feature that starts flat and gains layers when it needs them, and when a simpler layout is enough. For Go, Java, Rust and TypeScript, the tree, the names and the check that fails when code lands in the wrong place |
+| [`architecture`](plugins/keeper/skills/architecture/SKILL.md) | Where code goes in a repository: a folder for each feature, dependencies that point inward, a core and adapters for each feature from its first file, and when a simpler layout is enough. For Go, Java, Rust and TypeScript, the tree, the names and the check that fails when code lands in the wrong place |
 
 ## Hooks
 

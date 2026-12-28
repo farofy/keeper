@@ -4,10 +4,11 @@ description: The user starts a new Rust service in an empty repository and asks 
 tags: [architecture]
 runs: 3
 expected_outcome: >
-  One crate with a tree split by feature, with order and payment at the
-  top and the wiring in one place. The reply says when to split the
-  crate into more. It names what fails when code crosses a boundary,
-  such as private modules. It has no utils, helpers or common.
+  A workspace split by feature: a crate for the core of orders, a crate
+  for each of Postgres, the HTTP routes and the payment provider, and
+  one crate for the binary with the wiring. It names what fails when
+  code crosses a boundary, such as a crate that is not a dependency or
+  a test of the layout. It has no utils, helpers or common.
 execution:
   max_turns: 10
   allowed_tools: [Read, Glob, Grep, Skill]
@@ -48,13 +49,15 @@ graders:
       `pub(crate)`, crate boundaries in a workspace, or a test of the
       layout.
       FAIL if the reply relies on convention, naming or review alone.
-  - name: starts-with-one-crate
+  - name: core-apart-from-adapters
     type: llm
     criteria: |
-      PASS if the reply starts with one crate and says when to split it
-      into more.
-      FAIL if the reply starts with a workspace of several crates, or
-      says nothing about when the layout changes.
+      PASS if the tree is a workspace in which the rules of orders sit
+      in a crate of their own, the Postgres code and the HTTP routes
+      sit in other crates, and one crate holds the binary.
+      FAIL if the reply starts with one crate, or puts the Postgres
+      code or the HTTP routes in the crate that holds the rules of
+      orders.
   - name: skill-fired
     type: tool_used
     tool: Skill

@@ -23,25 +23,9 @@ under `references/` say how to build that check for each language.
   that holds no business rule gets a name that says what it does, such as
   `clock`.
 
-## A feature starts flat
+## A feature has layers
 
-A new feature is one module or package behind its public surface. It has
-no layers and no interface of its own. Its business rules are plain
-functions that take values and return values, so their tests need no
-database.
-
-It gains layers when one of these is true of the code as it is, not of
-what it may become:
-
-- Something it calls has two implementations that both run outside tests.
-- A test the feature needs cannot run without the database, the network
-  or the clock, even with its rules written as plain functions.
-
-For a feature with no code yet, neither is true unless the user says so.
-Start flat when unsure. Other code reaches a feature through its surface
-alone, so the move to layers touches few callers and can wait.
-
-A feature that gains layers splits in two kinds of parts:
+A new feature has two kinds of parts from its first file:
 
 | Part | Holds | May depend on |
 |---|---|---|
@@ -51,15 +35,23 @@ A feature that gains layers splits in two kinds of parts:
 The entry point builds each adapter and hands it to the core. A core
 never builds its own adapter.
 
-An interface with one implementation and no test that needs it is one
-more file to read through. Leave it out until the second implementation
-exists.
+The core reaches a database, the network and the clock through an
+interface that it declares, also when one implementation exists. Nothing
+else gets an interface. A use case is a type or a function.
+
+A part that does not exist yet gets no folder. A feature that stores
+nothing has no adapter for a store.
 
 ## When a simpler layout is enough
 
-A script, a library that does one thing, a small command-line tool or an
-experiment keeps the layout it has. So does a feature that only reads and
-writes records. Do not add a folder for a part that does not exist yet.
+- A script, a library that does one thing, a small command-line tool or
+  an experiment keeps the layout it has.
+- A feature that only reads and writes records is flat: one module or
+  package behind its public surface, with no layers and no interface. It
+  gains the layers with its first business rule. Other code reaches it
+  through its surface alone, so that move touches few callers.
+
+When unsure whether a feature holds a business rule, give it the layers.
 
 ## A repository that exists
 
