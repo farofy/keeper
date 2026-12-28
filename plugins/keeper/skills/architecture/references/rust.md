@@ -60,6 +60,8 @@ core-allows = ["thiserror"]
 | A `shared` crate names an outside crate that `core-allows` does not name | The layout test | `a shared crate depends on a crate outside the workspace` |
 | A crate other than `app` names an adapter | The layout test | `only the app crate depends on an adapter` |
 | A crate names `app` | The layout test | `a crate depends on the app crate` |
+| Features depend on each other in a circle through their adapters | The layout test | `these features depend on each other in a circle` |
+| An adapter names several `core` crates and its name starts with none of them | The layout test | `the adapter depends on several core crates` |
 | A crate has no kind | The layout test | `the crate has no kind` |
 | An item is `pub` and no other crate can reach it | The `unreachable_pub` lint | ``unreachable `pub` item`` |
 
@@ -83,10 +85,13 @@ what to do.
   name with `package`. It does not see a rename made in
   `[workspace.dependencies]`.
 - A crate outside `crates/` counts as outside the workspace.
+- An adapter belongs to the `core` crate it names. When it names
+  several, it belongs to the one its own name starts with, so
+  `order-pricing` is an adapter of `order`.
 - In a repository that exists, list each break of today in
-  `crates/app/tests/layout-baseline.txt`, one `from -> to` a line. The
-  test then fails only on a new break, and on a line that no longer
-  applies.
+  `crates/app/tests/layout-baseline.txt`, one `from -> to` a line. A
+  circle is one line, as the test prints it. The test then fails only
+  on a new break, and on a line that no longer applies.
 
 ## One crate
 
@@ -138,8 +143,8 @@ the surface of a feature was opened twice to let another feature in.
 
 ## Names
 
-- A crate is in kebab-case. An adapter ends with its technology:
-  `order-postgres`.
+- A crate is in kebab-case. An adapter starts with its feature and ends
+  with its technology: `order-postgres`.
 - Modules and files are in snake_case and types in UpperCamelCase. The
   compiler warns on both.
 - A trait is named for its role, `OrderStore`. The type that implements

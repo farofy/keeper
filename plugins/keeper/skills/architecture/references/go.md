@@ -59,6 +59,7 @@ feature. It declares what it needs from one as an interface in
 | `domain` imports its own `application` or an adapter | The layout test | `domain imports its own` |
 | `domain` or `application` imports another feature | The layout test | `imports another feature` |
 | `shared` imports a feature | The layout test | `shared imports a feature` |
+| Features import each other in a circle, also through their adapters | The layout test | `these features import each other in a circle` |
 
 For the breaks in `domain` and `application`, declare an interface in
 `application`, implement it in an adapter and build the adapter in `cmd`.
@@ -77,8 +78,9 @@ do.
   that `domain` and `application` may import. `coreBans` lists the
   packages of the standard library they may not import.
 - In a repository that exists, list each break of today in
-  `internal/archtest/baseline.txt`, one `from -> to` a line. The test
-  then fails only on a new break, and on a line that no longer applies.
+  `internal/archtest/baseline.txt`, one `from -> to` a line. A circle
+  is one line, as the test prints it. The test then fails only on a new
+  break, and on a line that no longer applies.
 - It skips test files, `vendor`, `testdata`, folders that start with a
   dot, and every folder outside `internal/`.
 - It reads imports and not calls. A package of the standard library that
