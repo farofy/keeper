@@ -107,14 +107,12 @@ func breaks(e edge, layered map[string]bool) string {
 		return "application imports its own adapter. Declare an interface in application, implement it in the adapter and build the adapter in cmd"
 	case tf == ff:
 		return ""
-	case layered[ff] && fp == "domain":
-		return "domain imports another feature. Let application call the other feature and pass the value in"
+	case core:
+		return fp + " imports another feature. Declare an interface in application, implement it in an adapter that calls the other feature and build the adapter in cmd"
 	case layered[tf] && tp != "application":
 		return "a feature reaches into another feature's " + tp + ". Import internal/" + tf + "/application, or move the type there"
 	case !layered[tf] && tp != "root":
 		return "a feature reaches behind the surface of another feature. Import internal/" + tf + ", or export what is needed there"
-	case core && !layered[tf]:
-		return "application imports a flat feature, which may do IO. Declare an interface in application and let cmd pass the feature in"
 	}
 	return ""
 }

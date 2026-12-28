@@ -2,7 +2,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 
-const KINDS: [&str; 4] = ["feature", "core", "adapter", "app"];
+const KINDS: [&str; 5] = ["feature", "core", "adapter", "shared", "app"];
 
 struct Manifest {
     name: String,
@@ -25,7 +25,7 @@ fn crates_depend_inward() {
         if !KINDS.contains(&manifest.kind.as_str()) {
             found.insert(
                 format!("{} -> ?", manifest.name),
-                "the crate has no kind. Add [package.metadata.layout] with kind = \"feature\", \"core\", \"adapter\" or \"app\" to its Cargo.toml".to_string(),
+                "the crate has no kind. Add [package.metadata.layout] with kind = \"feature\", \"core\", \"adapter\", \"shared\" or \"app\" to its Cargo.toml".to_string(),
             );
             continue;
         }
@@ -61,9 +61,19 @@ fn breaks(from: &str, to: &str, allowed: bool) -> Option<&'static str> {
     match (from, to) {
         ("app", _) => None,
         (_, "app") => Some(
-            "a crate depends on the app crate. The app crate wires the others, so move the shared code to a core or feature crate",
+            "a crate depends on the app crate. The app crate wires the others, so move the code both need to a shared crate",
         ),
-        ("core", "core") => None,
+        (_, "shared") => None,
+        ("shared", "outside") if allowed => None,
+        ("shared", "outside") => Some(
+            "a shared crate depends on a crate outside the workspace. Move the code that needs it to an adapter crate, or add the crate to core-allows in the workspace Cargo.toml if it does no IO",
+        ),
+        ("shared", _) => Some(
+            "a shared crate depends on a crate of a feature. Move the code into that feature, or pass what the shared crate needs as an argument",
+        ),
+        ("core", "core") => Some(
+            "a core crate depends on the core crate of another feature. Declare a trait in this core crate, implement it in an adapter crate that depends on the other feature and build the adapter in the app crate. A type both need goes in a shared crate",
+        ),
         ("core", "outside") if allowed => None,
         ("core", "outside") => Some(
             "a core crate depends on a crate outside the workspace. Move the code that needs it to an adapter crate behind a trait of the core crate, or add the crate to core-allows in the workspace Cargo.toml if it does no IO",

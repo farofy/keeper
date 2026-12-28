@@ -28,7 +28,7 @@ internal/
     arch_test.go
 ```
 
-- Two features that import each other do not build:
+- Two packages that import each other do not build:
   `import cycle not allowed`.
 - A package that several features use sits under `internal/shared/` and
   is named for what it does.
@@ -36,12 +36,14 @@ internal/
 ## A feature with layers
 
 The core of the feature is `domain` and `application`. Another feature
-imports `application` and nothing else.
+imports `application` and nothing else. The core imports no other
+feature. It declares what it needs from one as an interface in
+`application`, and an adapter of its own calls the other feature.
 
 | Package | May import |
 |---|---|
 | `domain` | The standard library without the packages in `coreBans`, and `shared` |
-| `application` | The same, its own `domain`, and the `application` of another feature with layers |
+| `application` | The same, and its own `domain` |
 | `adapter` | Its own feature, the surface of other features, and any module |
 | `cmd` | Everything |
 
@@ -55,8 +57,7 @@ imports `application` and nothing else.
 | `domain` or `application` imports `database/sql`, `net`, `net/http`, `os` or `os/exec` | The layout test | `which does IO` |
 | `application` imports its own adapter | The layout test | `application imports its own adapter` |
 | `domain` imports its own `application` or an adapter | The layout test | `domain imports its own` |
-| `domain` imports another feature | The layout test | `domain imports another feature` |
-| `application` imports a flat feature | The layout test | `application imports a flat feature` |
+| `domain` or `application` imports another feature | The layout test | `imports another feature` |
 | `shared` imports a feature | The layout test | `shared imports a feature` |
 
 For the breaks in `domain` and `application`, declare an interface in

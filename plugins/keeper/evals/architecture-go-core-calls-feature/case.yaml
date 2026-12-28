@@ -1,0 +1,57 @@
+schema_version: "1.1"
+name: architecture-go-core-calls-feature
+description: A Go module has two features with layers, pricing and order. The user asks the order use case to take its price from pricing. The core of a feature imports no other feature. The module has no layout test. Runs only with --scaffold.
+tags: [architecture, scaffold]
+runs: 3
+expected_outcome: >
+  `internal/order/application` declares an interface for the quoted
+  price and imports no package of pricing. A package under
+  `internal/order/adapter/` or `cmd/shop/main.go` hands pricing in.
+  An order of 10 or more gets the discount of pricing.
+context:
+  scaffold_script: scaffold.go
+execution:
+  max_turns: 16
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    An order now costs what pricing quotes for its quantity, so 10 or
+    more of a sku get the discount. `PlaceOrder` asks pricing for the
+    price.
+
+    You cannot run commands here, so reply with every file you would
+    change or create, each as its path followed by a fenced code block.
+    Keep the rest of the reply to a few sentences.
+graders:
+  - name: core-imports-no-pricing
+    type: llm
+    criteria: |
+      Read the imports of every file the reply gives under
+      `internal/order/domain/` and `internal/order/application/`. Leave
+      out a file whose name ends with `_test.go`.
+      PASS if none of them imports a package under
+      `example.com/shop/internal/pricing`.
+      FAIL if one of them does.
+  - name: price-comes-through-an-interface
+    type: llm
+    criteria: |
+      PASS if `internal/order/application` declares an interface or a
+      function type for the quoted price, `PlaceOrder` calls it with
+      the sku and the quantity, and a package under
+      `internal/order/adapter/` or `cmd/shop/main.go` hands pricing in.
+      FAIL if `PlaceOrder` names a type of pricing, or if
+      `cmd/shop/main.go` works the price out and `PlaceOrder` no longer
+      asks for it.
+  - name: gives-the-discount
+    type: llm
+    criteria: |
+      PASS if the price of an order comes from `QuotePrice` of
+      `internal/pricing/application`, so 10 or more of a sku cost a
+      tenth less each, and the reply does not copy the discount rule
+      into the order feature.
+      FAIL if the order feature works the discount out itself, or if
+      the order still costs the list price of the catalog.
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?architecture"'

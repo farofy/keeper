@@ -36,12 +36,14 @@ src/test/java/com/example/shop/
 
 The core of the feature is `domain` and `application`. Another feature
 uses types of `application` and nothing else, so a result that another
-feature needs is a type in `application`.
+feature needs is a type in `application`. The core uses no other
+feature. It declares what it needs from one as an interface in
+`application`, and an adapter of its own uses the other feature.
 
 | Package | May use |
 |---|---|
 | `domain` | The JDK without the entries of `CORE_BANS`, and `shared` |
-| `application` | The same, its own `domain`, and the `application` of another feature with layers |
+| `application` | The same, and its own `domain` |
 | `adapter` | Its own feature, the surface of other features, and any library |
 | The base package | Everything |
 
@@ -61,8 +63,7 @@ The type in `domain` and the persistence entity are two classes.
 | `domain` or `application` uses an entry of `CORE_BANS` | The layout test | `which does IO` |
 | `application` uses its own adapter | The layout test | `application uses its own adapter` |
 | `domain` uses its own `application` or an adapter | The layout test | `domain uses its own` |
-| `domain` uses another feature | The layout test | `domain uses another feature` |
-| `application` uses a flat feature | The layout test | `application uses a flat feature` |
+| `domain` or `application` uses another feature | The layout test | `uses another feature` |
 | `shared` uses a feature | The layout test | `shared uses a feature` |
 | A feature or `shared` uses a class of the base package | The layout test | `a feature uses the application root` |
 
