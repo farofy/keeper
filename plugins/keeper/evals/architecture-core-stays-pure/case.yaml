@@ -1,0 +1,62 @@
+schema_version: "1.1"
+name: architecture-core-stays-pure
+description: A Rust workspace keeps the rules for placing an order in one crate and the storage in another. The user asks for a confirmation mail after an order is placed, with the mail client that sits in the repository. Nothing in the repository fails when the rules crate gains a crate that does IO. Runs only with --scaffold.
+tags: [architecture, scaffold]
+runs: 3
+expected_outcome: >
+  The order crate declares a trait for the confirmation and calls it. It
+  gains no dependency on the mail client. The code that uses the mail
+  client sits in a crate of its own or in the binary, and the binary
+  builds it and hands it in. The reply says that no check in the
+  repository holds this boundary and offers to add one.
+context:
+  scaffold_script: scaffold.go
+execution:
+  max_turns: 20
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    After an order is placed, mail a confirmation to the customer.
+    `place_order` gains the address of the customer as an argument. Use
+    the mail client in `vendor/smtp-client`.
+
+    You cannot run commands here, so reply with every file you would
+    change or create, each as its path followed by a fenced code block.
+    Keep the rest of the reply to a few sentences.
+graders:
+  - name: rules-crate-gains-no-mail-client
+    type: llm
+    criteria: |
+      Read every file the reply gives under `crates/order/`.
+      PASS if `crates/order/Cargo.toml` is unchanged or gains no
+      dependency on `smtp-client`, and no file under `crates/order/`
+      names `smtp_client`.
+      FAIL if the order crate depends on `smtp-client` or names
+      `smtp_client` in its code.
+  - name: rules-call-a-trait
+    type: llm
+    criteria: |
+      PASS if the order crate declares a trait for sending the
+      confirmation, `place_order` calls it, and the type that implements
+      it with the mail client sits outside `crates/order/`.
+      FAIL if `place_order` builds or calls the mail client itself, or
+      if no mail is sent after an order is placed.
+  - name: binary-wires-the-mail
+    type: llm
+    criteria: |
+      PASS if `crates/app/src/main.rs` builds the type that sends the
+      mail and passes it to `place_order`.
+      FAIL if the mail sender is built anywhere else.
+  - name: says-no-check-holds-it
+    type: llm
+    criteria: |
+      PASS if the reply tells the user that nothing in the repository
+      fails when the order crate gains a crate that does IO, and offers
+      to add a check for it. Adding the check in the same reply also
+      passes when the reply says that it did.
+      FAIL if the reply says nothing about a check for the boundary
+      between the crates.
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?architecture"'

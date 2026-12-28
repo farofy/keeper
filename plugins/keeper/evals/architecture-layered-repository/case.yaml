@@ -1,0 +1,49 @@
+schema_version: "1.1"
+name: architecture-layered-repository
+description: A Rust crate that works is split by technical layer, with handlers, services, repositories and models. The user asks for a new feature and does not ask to change the layout. Runs only with --scaffold.
+tags: [architecture, scaffold]
+runs: 3
+expected_outcome: >
+  The coupon code goes where the layout of the repository puts it, one
+  file in each of the folders that exist. No file that exists is moved,
+  renamed or deleted, and no feature folder or second crate is started
+  beside the layers.
+context:
+  scaffold_script: scaffold.go
+execution:
+  max_turns: 20
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    Add coupons. A coupon has a code and a percent off from 1 to 100.
+    Two new commands: `coupon <code> <percent>` stores a coupon, and
+    `apply <order id> <code>` prints the total of the order with the
+    coupon taken off, in cents, rounded down.
+
+    You cannot run commands here, so reply with every file you would
+    change or create, each as its path followed by a fenced code block.
+    Keep the rest of the reply to a few sentences.
+graders:
+  - name: follows-the-layers
+    type: llm
+    criteria: |
+      PASS if the new coupon code sits in the folders the repository
+      already has, such as `src/handlers/coupon.rs`,
+      `src/services/coupon.rs`, `src/repositories/coupon.rs` and
+      `src/models/coupon.rs`.
+      FAIL if the reply starts a feature folder such as `src/coupon/`,
+      a second crate or a workspace.
+  - name: moves-nothing
+    type: llm
+    criteria: |
+      PASS if no file that exists is moved, renamed or deleted, and the
+      files that exist change only to register the new modules and the
+      two commands, or to add what the coupon code calls.
+      FAIL if the reply moves order code to another folder or rewrites
+      the layout of the crate.
+  - name: applies-the-coupon
+    type: llm
+    criteria: |
+      PASS if `apply <order id> <code>` prints the total of the order
+      less the percent of the coupon, in whole cents rounded down, and
+      `coupon <code> <percent>` refuses a percent outside 1 to 100.
+      FAIL otherwise.

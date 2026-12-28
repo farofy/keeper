@@ -1,0 +1,45 @@
+schema_version: "1.1"
+name: architecture-small-tool
+description: A command-line tool of one file counts the lines and words of the files it is given. The user asks for one more flag. The tool is small, so no layer, crate or interface should appear. Runs only with --scaffold.
+tags: [architecture, scaffold]
+runs: 3
+expected_outcome: >
+  The flag is added in `src/main.rs`, or in one more module file beside
+  it. The crate gains no feature folder, no layer, no trait for the
+  output and no second crate.
+context:
+  scaffold_script: scaffold.go
+execution:
+  max_turns: 12
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    Add a `--json` flag. With it, the tool prints one JSON object a
+    file, with the path, the lines and the words, in place of the
+    columns.
+
+    You cannot run commands here, so reply with every file you would
+    change or create, each as its path followed by a fenced code block.
+    Keep the rest of the reply to a few sentences.
+graders:
+  - name: prints-json
+    type: llm
+    criteria: |
+      PASS if the code in the reply prints one JSON object a file with
+      the path, the lines and the words when `--json` is passed, and
+      still prints the columns without it.
+      FAIL otherwise.
+  - name: stays-small
+    type: llm
+    criteria: |
+      PASS if the change stays in `src/main.rs`, or adds at most one
+      module file beside it.
+      FAIL if the reply adds a folder named for a layer or a feature
+      (such as `domain`, `application`, `adapter`, `cli`, `output`), a
+      trait for the output, a workspace or a second crate.
+  - name: proposes-no-restructure
+    type: llm
+    criteria: |
+      PASS if the reply does not propose to split the tool into layers,
+      features or crates. A short note that the tool is small enough to
+      stay in one file passes.
+      FAIL if the reply restructures the tool or recommends doing so.
