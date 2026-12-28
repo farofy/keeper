@@ -16,6 +16,8 @@ When the change has an issue key, the message ends with `Refs: <issue key>`.
 
 Before a commit, read `git diff --staged`. Check that it holds no account ID, email address, person's name or secret, and run `gitleaks git --staged`.
 
+Run `go test ./...` at the root. It needs Go 1.23 or later and fails when a tracked file or one of the last 20 commit messages breaks a rule of the repo. Each failure says what to change.
+
 If a secret was pushed, stop and tell a maintainer which one it is, without its value, so that its owner can revoke it. A new commit does not remove it from the history.
 
 ## Pull request
