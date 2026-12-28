@@ -44,11 +44,14 @@ The core of the feature is `domain` and `application`. The `index.ts`
 is the surface, with or without layers, so callers do not change when a
 flat feature gains them.
 A component or a hook is an adapter, because React is a package.
+The core imports no other feature. It declares what it needs from one as
+a type in `application`, and an adapter of its own imports the other
+feature.
 
 | Folder | May import |
 |---|---|
 | `domain` | Its own folder, `shared`, and the packages in `coreAllows` |
-| `application` | The same, its own `domain`, and the `application` folder of another feature |
+| `application` | The same, and its own `domain` |
 | `adapter` | Its own feature, the `index.ts` or the `application` folder of other features, and any package |
 | Wiring | Everything |
 
@@ -61,8 +64,7 @@ A component or a hook is an adapter, because React is a package.
 | `domain` or `application` imports a module of Node | `core-imports-node` |
 | `domain` imports its own `application`, adapter or `index.ts` | `domain-leaves-domain` |
 | `application` imports its own adapter or `index.ts` | `application-leaves-core` |
-| `domain` imports another feature | `domain-imports-feature` |
-| `application` imports the `index.ts` of another feature | `application-imports-surface` |
+| `domain` or `application` imports another feature | `core-imports-feature` |
 | `shared` imports a feature | `shared-imports-feature` |
 | A feature or `shared` imports the wiring | `feature-imports-wiring` |
 | Two features import each other | `feature-cycle` |

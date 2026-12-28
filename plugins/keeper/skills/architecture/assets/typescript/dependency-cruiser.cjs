@@ -57,19 +57,12 @@ module.exports = {
       to: { path: own, pathNot: `${own}(domain|application)/` },
     },
     {
-      name: "domain-imports-feature",
-      comment: "domain imports another feature. Let application call the other feature and pass the value in.",
-      severity: "error",
-      from: { path: `${feature}domain/` },
-      to: { path: anyFeature, pathNot: own },
-    },
-    {
-      name: "application-imports-surface",
+      name: "core-imports-feature",
       comment:
-        "application imports the index.ts of another feature, which may do IO. Import its application folder, or declare a type in application and let the wiring pass the feature in.",
+        "domain or application imports another feature. Declare a type in application, implement it in an adapter that imports the other feature and build the adapter in the wiring.",
       severity: "error",
-      from: { path: `${feature}application/` },
-      to: { path: `${anyFeature}index\\.tsx?$`, pathNot: own },
+      from: { path: `${feature}(domain|application)/` },
+      to: { path: anyFeature, pathNot: own },
     },
     {
       name: "shared-imports-feature",

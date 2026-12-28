@@ -16,6 +16,7 @@ crates/
   order/               the core of a feature with layers
   order-postgres/      an adapter of order
   order-http/          an adapter of order
+  money/               shared by several features
   app/                 the binary
     tests/layout.rs
 ```
@@ -32,9 +33,10 @@ workspace = true
 
 | Kind | Holds | May depend on |
 |---|---|---|
-| `feature` | A flat feature, its records and its IO together behind a small `pub` surface | `feature` and `core` crates, crates outside the workspace |
-| `core` | Types, business rules, use cases and the traits they call | `core` crates, and the outside crates that `core-allows` names |
-| `adapter` | One technology behind a trait of a `core` crate | `feature` and `core` crates, crates outside the workspace |
+| `feature` | A flat feature, its records and its IO together behind a small `pub` surface | `feature`, `core` and `shared` crates, crates outside the workspace |
+| `core` | Types, business rules, use cases and the traits they call | `shared` crates, and the outside crates that `core-allows` names |
+| `adapter` | One technology behind a trait of a `core` crate | `feature`, `core` and `shared` crates, crates outside the workspace |
+| `shared` | Code that several features use and that holds no business rule | `shared` crates, and the outside crates that `core-allows` names |
 | `app` | The binary. It builds the adapters and hands them to the use cases | Everything |
 
 `core-allows` sits in the root `Cargo.toml` and lists the outside crates
@@ -53,6 +55,9 @@ core-allows = ["thiserror"]
 | A `core` crate names its adapter as a dependency | Cargo | `error: cyclic package dependency` |
 | A `core` crate names a database driver or another outside crate | The layout test | `a core crate depends on a crate outside the workspace` |
 | A `core` crate names a `feature` crate | The layout test | `a core crate depends on a flat feature crate` |
+| A `core` crate names the `core` crate of another feature | The layout test | `a core crate depends on the core crate of another feature` |
+| A `shared` crate names a crate of a feature | The layout test | `a shared crate depends on a crate of a feature` |
+| A `shared` crate names an outside crate that `core-allows` does not name | The layout test | `a shared crate depends on a crate outside the workspace` |
 | A crate other than `app` names an adapter | The layout test | `only the app crate depends on an adapter` |
 | A crate names `app` | The layout test | `a crate depends on the app crate` |
 | A crate has no kind | The layout test | `the crate has no kind` |
@@ -60,7 +65,9 @@ core-allows = ["thiserror"]
 
 The compiler suggests `cargo add` for the first break. Do not follow it
 in a `core` crate. Declare a trait in the `core` crate, implement it in
-the adapter and build the adapter in `app`.
+the adapter and build the adapter in `app`. That holds for another
+feature too: the adapter depends on its crate, and a type both need goes
+in a `shared` crate.
 
 ### The layout test
 

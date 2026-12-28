@@ -107,8 +107,9 @@ class LayoutTest {
             }
             return null;
         }
-        if (core && f.part().equals("domain")) {
-            return "domain uses another feature. Let application call the other feature and pass the value in";
+        if (core) {
+            return f.part() + " uses another feature. Declare an interface in application, implement it in an"
+                    + " adapter that uses the other feature and build the adapter in the application root";
         }
         String other = BASE + "." + t.feature();
         if (layered.contains(t.feature())) {
@@ -120,10 +121,6 @@ class LayoutTest {
         if (!t.part().equals("surface")) {
             return "a feature reaches behind the surface of another feature. Use a public type in " + other
                     + ", or move what is needed there";
-        }
-        if (core) {
-            return "application uses a flat feature, which may do IO. Declare an interface in application and let"
-                    + " the application root pass the feature in";
         }
         return null;
     }

@@ -29,15 +29,16 @@ A new feature has two kinds of parts from its first file:
 
 | Part | Holds | May depend on |
 |---|---|---|
-| The core | Types, business rules, use cases and the interfaces they call | The standard library and the core of other features |
-| An adapter | One technology behind one of those interfaces: a database, a route, a client | The core of its feature and the libraries of its technology |
+| The core | Types, business rules, use cases and the interfaces they call | The standard library and shared code that holds no business rule |
+| An adapter | One technology behind one of those interfaces: a database, a route, a client, another feature | The core of its feature, the surface of other features and the libraries of its technology |
 
 The entry point builds each adapter and hands it to the core. A core
 never builds its own adapter.
 
-The core reaches a database, the network and the clock through an
-interface that it declares, also when one implementation exists. Nothing
-else gets an interface. A use case is a type or a function.
+The core reaches a database, the network, the clock and another feature
+through an interface that it declares, also when one implementation
+exists. Nothing else gets an interface. A use case is a type or a
+function.
 
 A part that does not exist yet gets no folder. A feature that stores
 nothing has no adapter for a store.
