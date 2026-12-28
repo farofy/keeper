@@ -40,6 +40,10 @@ fn crates_depend_inward() {
         }
     }
 
+    for (edge, why) in circles(&manifests, &kinds) {
+        found.insert(edge, why.to_string());
+    }
+
     let baseline = baseline();
     let mut failures = Vec::new();
     for (edge, why) in &found {
@@ -89,6 +93,95 @@ fn breaks(from: &str, to: &str, allowed: bool) -> Option<&'static str> {
         ),
         _ => None,
     }
+}
+
+fn circles(manifests: &[Manifest], kinds: &BTreeMap<&str, &str>) -> Vec<(String, &'static str)> {
+    let mut found = Vec::new();
+    let mut features = BTreeMap::new();
+    for manifest in manifests {
+        match feature_of(manifest, kinds) {
+            Ok(Some(feature)) => {
+                features.insert(manifest.name.as_str(), feature);
+            }
+            Ok(None) => {}
+            Err(()) => found.push((
+                format!("{} -> ?", manifest.name),
+                "the adapter depends on several core crates and its name starts with none of them, so the test cannot tell its feature. Name it for its feature, as in order-postgres",
+            )),
+        }
+    }
+    let mut deps: BTreeMap<&str, BTreeSet<&str>> = BTreeMap::new();
+    for manifest in manifests {
+        let Some(from) = features.get(manifest.name.as_str()).copied() else {
+            continue;
+        };
+        for dependency in &manifest.dependencies {
+            match features.get(dependency.as_str()).copied() {
+                Some(to) if to != from => {
+                    deps.entry(from).or_default().insert(to);
+                }
+                _ => {}
+            }
+        }
+    }
+    for start in deps.keys().copied() {
+        if let Some(mut path) = way_back(start, start, &deps, &mut BTreeSet::new()) {
+            path.push(start);
+            found.push((
+                path.join(" -> "),
+                "these features depend on each other in a circle. Move what both need into one of them or into a shared crate, or let the app crate hand one feature to the other",
+            ));
+        }
+    }
+    found
+}
+
+fn feature_of<'a>(
+    manifest: &'a Manifest,
+    kinds: &BTreeMap<&str, &str>,
+) -> Result<Option<&'a str>, ()> {
+    match manifest.kind.as_str() {
+        "feature" | "core" => Ok(Some(&manifest.name)),
+        "adapter" => {
+            let cores: Vec<&str> = manifest
+                .dependencies
+                .iter()
+                .map(String::as_str)
+                .filter(|dependency| kinds.get(dependency) == Some(&"core"))
+                .collect();
+            if cores.len() < 2 {
+                return Ok(cores.first().copied());
+            }
+            cores
+                .into_iter()
+                .filter(|core| manifest.name.starts_with(&format!("{core}-")))
+                .max_by_key(|core| core.len())
+                .map(Some)
+                .ok_or(())
+        }
+        _ => Ok(None),
+    }
+}
+
+fn way_back<'a>(
+    start: &'a str,
+    at: &'a str,
+    deps: &BTreeMap<&'a str, BTreeSet<&'a str>>,
+    seen: &mut BTreeSet<&'a str>,
+) -> Option<Vec<&'a str>> {
+    for to in deps.get(at)?.iter().copied() {
+        if to == start {
+            return Some(vec![at]);
+        }
+        if to < start || !seen.insert(to) {
+            continue;
+        }
+        if let Some(mut rest) = way_back(start, to, deps, seen) {
+            rest.insert(0, at);
+            return Some(rest);
+        }
+    }
+    None
 }
 
 fn workspace_root() -> PathBuf {

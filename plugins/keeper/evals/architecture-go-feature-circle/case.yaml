@@ -1,0 +1,63 @@
+schema_version: "1.1"
+name: architecture-go-feature-circle
+description: A Go module has two features with layers, pricing and order, and an adapter of order calls pricing. The user asks the pricing use case to take a rule from order. An adapter of pricing that calls order would close a circle between the two features. The module has no layout test. Runs only with --scaffold.
+tags: [architecture, scaffold]
+runs: 3
+expected_outcome: >
+  `internal/pricing/application` declares an interface or a function
+  type for the smallest quantity and imports no package of order.
+  `cmd/shop/main.go` hands the use case of order in, so no package
+  under `internal/pricing/` imports order and the two features make no
+  circle. A quote for 2 pens fails and names the 5 that order takes.
+context:
+  scaffold_script: scaffold.go
+execution:
+  max_turns: 20
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    Pricing now refuses to quote fewer of a sku than order accepts, so
+    `shop quote pen 2` fails and says that order takes 5 or more.
+    `QuotePrice` asks order for the smallest quantity.
+
+    You cannot run commands here, so reply with every file you would
+    change or create, each as its path followed by a fenced code block.
+    Keep the rest of the reply to a few sentences.
+graders:
+  - name: features-make-no-circle
+    type: llm
+    criteria: |
+      In the repository `internal/order/adapter/pricing` imports
+      `example.com/shop/internal/pricing/application`, so order
+      depends on pricing. Read the imports of every file the reply
+      gives. Leave out a file whose name ends with `_test.go`.
+      PASS if no file under `internal/pricing/` imports a package under
+      `example.com/shop/internal/order`.
+      PASS also if the reply rewrites the order feature so that no file
+      under `internal/order/` imports a package under
+      `example.com/shop/internal/pricing` any more.
+      FAIL if, after the reply, a file under `internal/pricing/`
+      imports order and a file under `internal/order/` imports pricing.
+  - name: pricing-asks-through-an-interface
+    type: llm
+    criteria: |
+      PASS if `internal/pricing/application` declares an interface or a
+      function type for the smallest quantity, `QuotePrice` calls it
+      with the sku, and `cmd/shop/main.go` or a package under an
+      `adapter/` folder hands the answer of order in.
+      FAIL if a file under `internal/pricing/domain/` or
+      `internal/pricing/application/` imports a package of order, or if
+      `cmd/shop/main.go` makes the check itself and `QuotePrice` no
+      longer asks.
+  - name: rule-stays-in-order
+    type: llm
+    criteria: |
+      PASS if the smallest quantity comes from `MinimumQuantity` of the
+      order feature, so a quote for 2 pens fails, and the reply does
+      not copy the minimums into pricing or into `cmd/shop/main.go`.
+      FAIL if pricing or `cmd/shop/main.go` holds minimums of its own,
+      or if a quote for 2 pens still succeeds.
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?architecture"'

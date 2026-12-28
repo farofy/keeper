@@ -62,6 +62,9 @@ func TestDependenciesPointInward(t *testing.T) {
 			found[e.from+" -> "+e.to] = why
 		}
 	}
+	for _, circle := range circles(edges) {
+		found[circle] = "these features import each other in a circle. Move what both need into one of them or into internal/shared, or let cmd hand one feature to the other"
+	}
 	baseline := readBaseline(t)
 	keys := make([]string, 0, len(found))
 	for key := range found {
@@ -115,6 +118,43 @@ func breaks(e edge, layered map[string]bool) string {
 		return "a feature reaches behind the surface of another feature. Import internal/" + tf + ", or export what is needed there"
 	}
 	return ""
+}
+
+func circles(edges []edge) []string {
+	deps := map[string][]string{}
+	for _, e := range edges {
+		ff, _, fromOK := place(e.from)
+		tf, _, toOK := place(e.to)
+		if e.local && fromOK && toOK && ff != tf && ff != "shared" && tf != "shared" && !slices.Contains(deps[ff], tf) {
+			deps[ff] = append(deps[ff], tf)
+		}
+	}
+	var found []string
+	for start := range deps {
+		sort.Strings(deps[start])
+	}
+	for start := range deps {
+		if path := wayBack(start, start, deps, map[string]bool{}); path != nil {
+			found = append(found, "internal/"+strings.Join(append(path, start), " -> internal/"))
+		}
+	}
+	return found
+}
+
+func wayBack(start, at string, deps map[string][]string, seen map[string]bool) []string {
+	for _, to := range deps[at] {
+		if to == start {
+			return []string{at}
+		}
+		if to < start || seen[to] {
+			continue
+		}
+		seen[to] = true
+		if rest := wayBack(start, to, deps, seen); rest != nil {
+			return append([]string{at}, rest...)
+		}
+	}
+	return nil
 }
 
 func allowed(path string) bool {
