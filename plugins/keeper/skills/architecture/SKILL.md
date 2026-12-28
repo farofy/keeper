@@ -19,9 +19,9 @@ under `references/` say how to build that check for each language.
 - Features do not depend on each other in a circle.
 - Wiring sits in one place, the entry point. It builds the parts and hands
   them to the features.
-- No `utils`, `helpers` or `common`. Code that several features use and
-  that holds no business rule gets a name that says what it does, such as
-  `clock`.
+- No `utils`, `helpers` or `common`. Code that several features use
+  holds no business rule and does no IO. It gets a name that says what it
+  does, such as `money`.
 
 ## A feature has layers
 
@@ -29,7 +29,7 @@ A new feature has two kinds of parts from its first file:
 
 | Part | Holds | May depend on |
 |---|---|---|
-| The core | Types, business rules, use cases and the interfaces they call | The standard library and shared code that holds no business rule |
+| The core | Types, business rules, use cases and the interfaces they call | The standard library and shared code, which holds no business rule and does no IO |
 | An adapter | One technology behind one of those interfaces: a database, a route, a client, another feature | The core of its feature, the surface of other features and the libraries of its technology |
 
 The entry point builds each adapter and hands it to the core. A core

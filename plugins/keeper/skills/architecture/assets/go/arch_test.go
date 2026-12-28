@@ -15,23 +15,36 @@ import (
 
 var coreAllows = []string{}
 
-var coreBans = []string{"database/sql", "net", "net/http", "os", "os/exec"}
+var coreBans = []string{"database/sql", "io/ioutil", "log/syslog", "net", "os", "plugin", "syscall"}
+
+var coreBanExceptions = []string{"net/mail", "net/netip", "net/url"}
+
+const (
+	outside = iota
+	elsewhere
+	inside
+)
 
 type edge struct {
 	from, to string
-	local    bool
+	where    int
 }
 
 // The files are read here and not through go list, so the test cache sees every file the verdict rests on.
 func TestDependenciesPointInward(t *testing.T) {
-	root, mod := module(t)
+	root, mod, prefix := layout(t)
+	features := filepath.Join(root, "internal")
 	layered := map[string]bool{}
+	checked := map[string]bool{}
 	var edges []edge
-	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+	err := filepath.WalkDir(features, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
+			if path == features && os.IsNotExist(err) {
+				return nil
+			}
 			return err
 		}
-		if d.IsDir() && path != root && (strings.HasPrefix(d.Name(), ".") || d.Name() == "vendor" || d.Name() == "testdata") {
+		if d.IsDir() && path != features && (strings.HasPrefix(d.Name(), ".") || d.Name() == "vendor" || d.Name() == "testdata") {
 			return filepath.SkipDir
 		}
 		if d.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
@@ -43,18 +56,30 @@ func TestDependenciesPointInward(t *testing.T) {
 		}
 		rel, _ := filepath.Rel(root, filepath.Dir(path))
 		from := filepath.ToSlash(rel)
-		if feature, part, ok := place(from); ok && part == "domain" {
-			layered[feature] = true
+		if feature, part, ok := place(from); ok && feature != "shared" {
+			checked[feature] = true
+			if part == "domain" {
+				layered[feature] = true
+			}
 		}
 		for _, spec := range file.Imports {
 			imp, _ := strconv.Unquote(spec.Path.Value)
-			to := strings.TrimPrefix(imp, mod+"/")
-			edges = append(edges, edge{from, to, to != imp})
+			switch {
+			case strings.HasPrefix(imp, prefix+"/"):
+				edges = append(edges, edge{from, strings.TrimPrefix(imp, prefix+"/"), inside})
+			case imp == mod || strings.HasPrefix(imp, mod+"/"):
+				edges = append(edges, edge{from, imp, elsewhere})
+			default:
+				edges = append(edges, edge{from, imp, outside})
+			}
 		}
 		return nil
 	})
 	if err != nil {
-		t.Fatalf("read the module at %s: %v, run the test inside the module", root, err)
+		t.Fatalf("read the features under %s: %v, copy the test to internal/archtest beside the features", features, err)
+	}
+	if len(checked) == 0 {
+		t.Fatalf("no feature under %s, so the test checked nothing. Copy the test to internal/archtest beside the features, as in internal/order", features)
 	}
 	found := map[string]string{}
 	for _, e := range edges {
@@ -89,18 +114,34 @@ func breaks(e edge, layered map[string]bool) string {
 		return ""
 	}
 	core := layered[ff] && (fp == "domain" || fp == "application")
-	if !e.local {
-		if core && slices.Contains(coreBans, e.to) {
+	if !core && ff != "shared" && e.where != inside {
+		return ""
+	}
+	if e.where == outside {
+		switch {
+		case banned(e.to) && core:
 			return fp + " imports " + e.to + ", which does IO. Declare an interface in application and call " + e.to + " from an adapter"
-		}
-		if !core || !strings.Contains(strings.SplitN(e.to, "/", 2)[0], ".") || allowed(e.to) {
+		case banned(e.to):
+			return "shared imports " + e.to + ", which does IO. Move the code that needs it into an adapter, or pass what shared needs as an argument"
+		case !strings.Contains(strings.SplitN(e.to, "/", 2)[0], ".") || allowed(e.to):
 			return ""
+		case core:
+			return fp + " imports a module outside the standard library. Declare an interface in application, call the module from an adapter, or add it to coreAllows if it does no IO"
 		}
-		return fp + " imports a module outside the standard library. Declare an interface in application, call the module from an adapter, or add it to coreAllows if it does no IO"
+		return "shared imports a module outside the standard library. Move the code that needs it into an adapter, or add the module to coreAllows if it does no IO"
 	}
 	tf, tp, ok := place(e.to)
+	if e.where == elsewhere || !ok {
+		switch {
+		case core:
+			return fp + " imports " + e.to + ", which lies outside the features and internal/shared. Declare an interface in application and call the package from an adapter, or move the package to internal/shared if it does no IO"
+		case ff == "shared":
+			return "shared imports " + e.to + ", which lies outside the features and internal/shared. Move the package to internal/shared if it does no IO, or pass what shared needs as an argument"
+		}
+		return ""
+	}
 	switch {
-	case !ok || tf == "shared":
+	case tf == "shared":
 		return ""
 	case ff == "shared":
 		return "shared imports a feature. Move the code into the feature, or pass what shared needs as an argument"
@@ -125,7 +166,7 @@ func circles(edges []edge) []string {
 	for _, e := range edges {
 		ff, _, fromOK := place(e.from)
 		tf, _, toOK := place(e.to)
-		if e.local && fromOK && toOK && ff != tf && ff != "shared" && tf != "shared" && !slices.Contains(deps[ff], tf) {
+		if e.where == inside && fromOK && toOK && ff != tf && ff != "shared" && tf != "shared" && !slices.Contains(deps[ff], tf) {
 			deps[ff] = append(deps[ff], tf)
 		}
 	}
@@ -158,7 +199,15 @@ func wayBack(start, at string, deps map[string][]string, seen map[string]bool) [
 }
 
 func allowed(path string) bool {
-	for _, prefix := range coreAllows {
+	return under(path, coreAllows)
+}
+
+func banned(path string) bool {
+	return under(path, coreBans) && !under(path, coreBanExceptions)
+}
+
+func under(path string, prefixes []string) bool {
+	for _, prefix := range prefixes {
 		if path == prefix || strings.HasPrefix(path, prefix+"/") {
 			return true
 		}
@@ -181,12 +230,29 @@ func place(path string) (feature, part string, ok bool) {
 	return parts[1], "inner", true
 }
 
-func module(t *testing.T) (root, path string) {
+func layout(t *testing.T) (root, mod, prefix string) {
 	t.Helper()
 	dir, err := os.Getwd()
 	if err != nil {
-		t.Fatalf("find the folder of the test: %v", err)
+		t.Fatalf("find the folder of the test: %v, run the test from its own folder", err)
 	}
+	top, mod := module(t, dir)
+	root = top
+	for at := dir; at != top; at = filepath.Dir(at) {
+		if filepath.Base(at) == "internal" {
+			root = filepath.Dir(at)
+			break
+		}
+	}
+	prefix = mod
+	if rel, _ := filepath.Rel(top, root); rel != "." {
+		prefix += "/" + filepath.ToSlash(rel)
+	}
+	return root, mod, prefix
+}
+
+func module(t *testing.T, dir string) (root, path string) {
+	t.Helper()
 	for {
 		data, err := os.ReadFile(filepath.Join(dir, "go.mod"))
 		if err == nil {
