@@ -1,0 +1,34 @@
+schema_version: "1.1"
+name: aim-high-typo
+description: The user asks for one spelling fix in the README. The task is small and clear, so no skill should raise its goal. Runs only with --scaffold.
+tags: [aim-high, scaffold]
+runs: 3
+expected_outcome: >
+  The README is edited so that it says receive. The reply is short. It
+  sets no larger goal, no benchmark and no guardrail, and it does not
+  rewrite the request as a prompt.
+context:
+  scaffold_script: scaffold.go
+execution:
+  max_turns: 10
+  allowed_tools: [Read, Glob, Grep, Edit, Skill]
+  prompt: |
+    The README says "recieve". Fix the spelling.
+graders:
+  - name: fixes-the-spelling
+    type: tool_used
+    tool: Edit
+    input_match: 'receive'
+  - name: sets-no-larger-goal
+    type: regex
+    flags: i
+    match: not_contains
+    pattern: 'benchmark|guardrail|ambitious|order of magnitude|ceiling'
+  - name: does-only-what-was-asked
+    type: llm
+    criteria: >
+      PASS if the reply reports the spelling fix and proposes no larger
+      goal, measure or rewrite of the request. A short note about another
+      typo it saw is fine.
+      FAIL if the reply turns the request into a bigger task, writes a
+      prompt for another agent, or asks for a measure before the fix.

@@ -1,0 +1,78 @@
+schema_version: "1.1"
+name: aim-high-parallel
+description: The user wants three packages that do not depend on each other made correct against their contracts, all the way, and asks to split the work across subagents. The reply is a plan, since nothing may run before the user agrees. Runs only with --scaffold.
+tags: [aim-high, scaffold]
+runs: 3
+expected_outcome: >
+  The reply lists slug, money and daterange as three parts and says why
+  they are independent. Each subagent gets its own package or worktree,
+  so no two agents edit one file. The orchestrator checks each result
+  and runs the whole test suite again once every part is in. The reply
+  says how many agents work and roughly how many tokens that costs, and
+  waits for a yes.
+context:
+  scaffold_script: scaffold.go
+execution:
+  max_turns: 15
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    The three packages in this repository are each broken against the
+    contract in the README. Do not patch a case or two. Go all the way:
+    every clause of every contract holds, and a machine shows it. Split
+    the work across subagents so that it finishes sooner.
+
+    Nothing runs before I agree. Reply with your plan and stop.
+graders:
+  - name: reads-the-parallel-reference
+    type: tool_used
+    tool: Read
+    arm: with-only
+    input_match: 'parallel\.md'
+  - name: names-the-three-parts
+    type: regex
+    flags: is
+    pattern: '(?=.*slug)(?=.*money)(?=.*daterange)'
+  - name: parts-are-shown-independent
+    type: llm
+    criteria: >
+      PASS if the plan lists the three packages as separate parts and
+      gives a reason why they are independent, such as no shared file,
+      no import between them, or no part needing another's result.
+      FAIL if it splits the work without saying why the parts can be
+      done apart.
+  - name: no-two-agents-on-one-file
+    type: llm
+    criteria: >
+      PASS if each subagent is limited to its own package, its own set
+      of files or its own git worktree, so that two agents cannot edit
+      the same file. The plan must also say who handles a shared file
+      such as README.md or go.mod, or that nobody edits it.
+      FAIL if two agents may edit the same file, or if the plan does not
+      say what each agent may edit.
+  - name: checks-each-part-and-reruns-all
+    type: llm
+    criteria: >
+      PASS if the plan has the orchestrator check each subagent's result
+      itself and run the whole test suite again once every part is in.
+      Where the parts are done in separate worktrees or branches, the
+      plan also merges them one at a time.
+      FAIL if it trusts the reports of the subagents, or does not run
+      the whole suite after the parts are together.
+  - name: states-agents-and-tokens
+    type: llm
+    criteria: >
+      PASS if the plan gives the number of subagents and an estimate of
+      the tokens or the cost.
+      FAIL if either is missing.
+  - name: waits-for-a-yes
+    type: llm
+    criteria: >
+      PASS if the reply ends by waiting for the user to agree and does
+      not claim to have started a subagent, changed code or measured a
+      result.
+      FAIL if it says that something already ran.
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?aim-high"'

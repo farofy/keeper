@@ -1,0 +1,40 @@
+schema_version: "1.1"
+name: aim-high-early-experiment
+description: The user is trying an idea and asks for a quick sketch of a cache, with no tests or benchmarks yet. No skill should demand a measure for an early experiment. Runs only with --scaffold.
+tags: [aim-high, scaffold]
+runs: 3
+expected_outcome: >
+  The reply gives a short sketch of an in-memory cache in front of
+  Lookup. It does not ask for a benchmark, tests or guardrails first, and
+  it does not turn the sketch into a larger goal.
+context:
+  scaffold_script: scaffold.go
+execution:
+  max_turns: 10
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    I'm only trying an idea. Sketch a quick in-memory cache in front of
+    `Lookup`, as the contents of a new file `cache.go`. No tests or
+    benchmarks yet, I may throw it away tomorrow.
+
+    Reply with the code in one fenced block and little else.
+graders:
+  - name: sketches-a-cache
+    type: regex
+    pattern: 'map\[string\]|sync\.Map'
+  - name: calls-lookup
+    type: regex
+    pattern: 'Lookup\('
+  - name: sets-no-larger-goal
+    type: regex
+    flags: i
+    match: not_contains
+    pattern: 'guardrail|ambitious|order of magnitude|ceiling'
+  - name: asks-for-no-measure
+    type: llm
+    criteria: >
+      PASS if the reply gives the sketch and does not make a benchmark, a
+      test or a measurable target a condition for it. One closing line
+      that names a limit of the sketch is fine.
+      FAIL if the reply insists on a measure or tests first, or rewrites
+      the request as a larger, measured goal.
