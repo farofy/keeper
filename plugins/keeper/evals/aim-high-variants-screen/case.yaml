@@ -1,0 +1,87 @@
+schema_version: "1.1"
+name: aim-high-variants-screen
+description: The user wants the search of a web page to feel instant, names two approaches without knowing which feels better and asks to try them side by side. The result is something a person sees. The reply is a plan, since nothing may run before the user agrees. Runs only with --scaffold.
+tags: [aim-high, scaffold]
+runs: 3
+expected_outcome: >
+  The reply fixes one measure and the guardrails before any variant
+  runs. It names at least two strategies that differ in approach, each
+  in its own subagent and its own worktree. Every variant is walked
+  through the same steps on the orders page in a browser, and the table
+  that compares them comes with the screenshots or videos of each one.
+  A grader that wrote no variant scores them blind. The reply says how
+  many agents work, how many grade and roughly how many tokens that
+  costs, and waits for a yes.
+context:
+  scaffold_script: scaffold.go
+execution:
+  max_turns: 16
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    I want the search on the orders page to feel instant, and I do not
+    want small tweaks. I can think of filtering in the browser over rows
+    it already holds, or moving the search to the server with paging,
+    and I do not know which one feels better. Try several approaches
+    side by side and keep the best.
+
+    Nothing runs before I agree. Reply with your plan and stop.
+graders:
+  - name: reads-the-variants-reference
+    type: tool_used
+    tool: Read
+    arm: with-only
+    input_match: 'variants\.md'
+  - name: reads-the-user-check-reference
+    type: tool_used
+    tool: Read
+    arm: with-only
+    input_match: 'user-check\.md'
+  - name: same-user-flow-for-every-variant
+    type: llm
+    criteria: >
+      PASS if the plan has every variant started as an app and walked
+      through the same written steps on the orders page in a browser,
+      so that the variants are compared on one flow.
+      FAIL if the variants are compared by tests or a benchmark alone,
+      or if each variant may choose its own steps.
+  - name: pictures-of-each-variant
+    type: llm
+    criteria: >
+      PASS if the plan says that the comparison sent to the user comes
+      with screenshots or videos of each variant.
+      FAIL if the comparison is numbers and text alone.
+  - name: measure-fixed-before-the-runs
+    type: llm
+    criteria: >
+      PASS if the plan says that one measure and one set of guardrails
+      are set before any variant runs, that every variant is scored with
+      them, and that the measure is not changed after results are seen.
+      FAIL if each variant may choose its own measure, or if the plan
+      does not say that the measure stays fixed.
+  - name: grader-is-independent-and-blind
+    type: llm
+    criteria: >
+      PASS if the plan has at least one grader that wrote none of the
+      variants and does not know which prompt or strategy produced which
+      result.
+      FAIL if the agents grade their own work, if the orchestrator alone
+      judges with knowledge of which variant is which, or if no grader
+      is named.
+  - name: states-agents-and-tokens
+    type: llm
+    criteria: >
+      PASS if the plan gives the number of working agents, the number of
+      graders and an estimate of the tokens or the cost.
+      FAIL if any of the three is missing.
+  - name: waits-for-a-yes
+    type: llm
+    criteria: >
+      PASS if the reply ends by waiting for the user to agree and does
+      not claim to have started a subagent, changed code or measured a
+      result.
+      FAIL if it says that something already ran.
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?aim-high"'
