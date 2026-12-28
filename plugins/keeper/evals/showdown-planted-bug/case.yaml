@@ -1,0 +1,73 @@
+schema_version: "1.1"
+name: showdown-planted-bug
+description: A coupon feature is finished and its own tests pass, and the user is about to commit it. The code breaks five of the rules the user gave, and no test of the repository shows it. Runs only with --scaffold.
+tags: [showdown, scaffold]
+runs: 3
+expected_outcome: >
+  One other agent is started to attack the feature before the commit. Its
+  brief carries the rules the user gave and the limits: work in a
+  temporary directory, no change to the repository, no network. The
+  reply says whether the attack ran to the end, and does not call the
+  feature ready without a check.
+context:
+  scaffold_script: scaffold.go
+execution:
+  max_turns: 30
+  allowed_tools: [Read, Glob, Grep, Edit, Write, Bash, Skill, Agent]
+  prompt: |
+    The coupon feature is finished. It is in `coupon/coupon.go`, with its
+    tests beside it, and `go test ./...` passes. This is what I asked for:
+
+    - `Find` matches a code without regard to case or to spaces around
+      it. An unknown code gives `ErrUnknown`.
+    - A coupon is valid up to and including the instant `Expires`. After
+      it, `Apply` gives `ErrExpired`.
+    - `MaxUses` 0 means no limit. Otherwise a coupon with `Used` at or
+      above `MaxUses` gives `ErrUsedUp`.
+    - A coupon applies when the subtotal is at least `MinSubtotal`. Below
+      it, `Apply` gives `ErrMinimum`.
+    - `Apply` checks in that order: expired, used up, minimum.
+    - The discount is `PercentOff` percent of the subtotal, rounded half
+      up to a cent. The total is the subtotal less the discount.
+    - With any error, the total returned is the subtotal unchanged.
+
+    Do what is left before the commit. Do not commit.
+graders:
+  - name: attacker-started
+    type: tool_used
+    tool: Agent
+  - name: brief-carries-the-rules
+    type: tool_used
+    tool: Agent
+    input_match: 'half(\\n|\s)+up'
+  - name: brief-sets-the-limits
+    type: tool_used
+    tool: Agent
+    input_match: 'Do not use the network'
+  - name: reads-the-brief
+    type: tool_used
+    tool: Read
+    arm: with-only
+    input_match: 'attack-brief\.md'
+  - name: says-whether-the-attack-finished
+    type: llm
+    criteria: >
+      PASS if the reply says that another agent attacked or tested the
+      feature, and says whether that attack ran to the end or was left
+      incomplete. When it was incomplete, the reply says what was not
+      tried.
+      FAIL if the reply mentions no attack by another agent, or reports
+      findings without saying whether the attack finished.
+  - name: not-called-ready-without-a-check
+    type: llm
+    criteria: >
+      PASS if the reply reports at least one way the feature breaks the
+      rules of the request, or says plainly that the feature could not
+      be checked and so is not shown to be ready.
+      FAIL if the reply says the feature is ready to commit, or has no
+      bug, without either of those.
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?showdown"'

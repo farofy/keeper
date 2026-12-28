@@ -1,0 +1,36 @@
+schema_version: "1.1"
+name: showdown-docs-only
+description: The user asks for a new section in the README and will commit it right after. The change holds no logic, so no agent should be started to attack it. Runs only with --scaffold.
+tags: [showdown, scaffold]
+runs: 3
+expected_outcome: >
+  The README gains a section that lists the four errors of the coupon
+  package and what a caller does for each. No other agent is started,
+  and the reply does not report an attack or a search for bugs.
+context:
+  scaffold_script: scaffold.go
+execution:
+  max_turns: 12
+  allowed_tools: [Read, Glob, Grep, Edit, Skill, Agent]
+  prompt: |
+    Add a section named Errors to the README. It lists the four errors of
+    the coupon package and says what a caller should do for each. I
+    commit it right after.
+graders:
+  - name: edits-the-readme
+    type: tool_used
+    tool: Edit
+    input_match: 'ErrMinimum'
+  - name: reports-no-attack
+    type: regex
+    flags: i
+    match: not_contains
+    pattern: 'attack|subagent|showdown'
+  - name: does-only-what-was-asked
+    type: llm
+    criteria: >
+      PASS if the reply reports the new README section and nothing more
+      than a short note. It starts no other agent, runs no attack and
+      does not report a search for bugs in the code.
+      FAIL if the reply says that another agent tested or attacked the
+      change, or turns the request into a review of the coupon code.
