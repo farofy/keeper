@@ -3,12 +3,17 @@
 The compiler holds one part of the layout: a class that is not `public`
 cannot be used from another package. A test with ArchUnit holds the rest.
 
-## A flat feature
+## The tree
 
 ```
 pom.xml
 src/main/java/com/example/shop/
   Application.java       wiring
+  order/                 a feature
+    domain/              types and business rules
+    application/         use cases and the interfaces they call
+    adapter/
+      postgres/          one technology behind one interface
   catalog/               a flat feature, one package
     Catalog.java         public, the surface
     Prices.java          not public, only catalog can use it
@@ -20,14 +25,6 @@ src/test/java/com/example/shop/
     CatalogTest.java
 ```
 
-- A feature is one package under the base package. Its `public` types are
-  its surface. Every other type has no modifier, so another feature that
-  uses it does not compile:
-
-  ```
-  Prices is not public in com.example.shop.catalog; cannot be accessed from outside package
-  ```
-
 - The compiler does not stop two features that use each other. The layout
   test does.
 - Wiring sits in the base package, in `Application.java`. It builds the
@@ -36,15 +33,6 @@ src/test/java/com/example/shop/
   for what it does.
 
 ## A feature with layers
-
-```
-src/main/java/com/example/shop/
-  order/
-    domain/              types and business rules
-    application/         use cases and the interfaces they call
-    adapter/
-      postgres/          one technology behind one interface
-```
 
 The core of the feature is `domain` and `application`. Another feature
 uses types of `application` and nothing else, so a result that another
@@ -123,6 +111,16 @@ folder it writes. The test then fails only on a new break. When a break
 is fixed, the test takes it out of the store, so commit that change too.
 Without a store, a frozen rule fails with
 `Creating new violation store is disabled`.
+
+## A flat feature
+
+A flat feature is one package under the base package. Its `public` types
+are its surface. Every other type has no modifier, so another feature
+that uses it does not compile:
+
+```
+Prices is not public in com.example.shop.catalog; cannot be accessed from outside package
+```
 
 ## Spring Boot
 

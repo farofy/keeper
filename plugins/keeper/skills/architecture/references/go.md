@@ -4,7 +4,7 @@ The compiler holds part of the layout: an `internal` folder, and no
 import cycle. A test holds the rest. Nothing outside the standard library
 is needed.
 
-## A flat feature
+## The tree
 
 ```
 go.mod
@@ -12,6 +12,11 @@ cmd/
   shop/
     main.go            wiring
 internal/
+  order/               a feature
+    domain/            types and business rules
+    application/       use cases and the interfaces they call
+    adapter/
+      postgres/        one technology behind one interface
   catalog/             a flat feature, one package
     catalog.go
     catalog_test.go
@@ -23,31 +28,12 @@ internal/
     arch_test.go
 ```
 
-- A feature is one package under `internal/`. Its exported names are its
-  surface.
-- When the package grows too large, a helper package goes under
-  `internal/<feature>/internal/`. Another feature that imports it does
-  not build:
-
-  ```
-  use of internal package example.com/shop/internal/catalog/internal/prices not allowed
-  ```
-
 - Two features that import each other do not build:
   `import cycle not allowed`.
 - A package that several features use sits under `internal/shared/` and
   is named for what it does.
 
 ## A feature with layers
-
-```
-internal/
-  order/
-    domain/            types and business rules
-    application/       use cases and the interfaces they call
-    adapter/
-      postgres/        one technology behind one interface
-```
 
 The core of the feature is `domain` and `application`. Another feature
 imports `application` and nothing else.
@@ -99,6 +85,18 @@ do.
 
 Do not replace the parser with `go list`. The test cache would not see
 the files that `go list` reads, and a cached `ok` would hide a new break.
+
+## A flat feature
+
+- A flat feature is one package under `internal/`. Its exported names
+  are its surface.
+- When the package grows too large, a helper package goes under
+  `internal/<feature>/internal/`. Another feature that imports it does
+  not build:
+
+  ```
+  use of internal package example.com/shop/internal/catalog/internal/prices not allowed
+  ```
 
 ## Names
 

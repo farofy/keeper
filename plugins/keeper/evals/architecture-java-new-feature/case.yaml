@@ -1,0 +1,60 @@
+schema_version: "1.1"
+name: architecture-java-new-feature
+description: A Java project has one flat feature that only reads records, and a command. The user asks for a second feature that holds a business rule and keeps its records in memory, with Postgres to come later. A new feature has the layers from its first file. Runs only with --scaffold.
+tags: [architecture, scaffold]
+runs: 3
+expected_outcome: >
+  Orders sit under `com.example.shop.order` with a `domain` and an
+  `application` package and the in-memory store in a package under
+  `adapter`. `application` declares the interface of the store and does
+  not use the catalog. `Application.java` builds the store and hands it
+  in, and `Prices` stays without the `public` modifier.
+context:
+  scaffold_script: scaffold.go
+execution:
+  max_turns: 16
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    Add orders. `shop order <sku> <quantity>` places an order and prints
+    its id and its total in cents, the price of the sku times the
+    quantity. Orders are kept in memory for now. Postgres comes later,
+    in another change.
+
+    You cannot run commands here, so reply with every file you would
+    change or create, each as its path followed by a fenced code block.
+    Keep the rest of the reply to a few sentences.
+graders:
+  - name: has-the-layers
+    type: llm
+    criteria: |
+      PASS if `com.example.shop.order` has a `domain` package and an
+      `application` package, and the class that keeps the orders in
+      memory sits in a package under `com.example.shop.order.adapter`.
+      FAIL if the order code is one package, or if the class that keeps
+      the orders sits in the same package as the code that works out
+      the total.
+  - name: store-behind-an-interface
+    type: llm
+    criteria: |
+      PASS if `application` or `domain` declares an interface for the
+      store of orders, the in-memory store implements it, and
+      `Application.java` builds the in-memory store and hands it in.
+      FAIL if `domain` or `application` names the in-memory class or
+      builds it.
+  - name: core-leaves-the-catalog-alone
+    type: llm
+    criteria: |
+      Read the imports of every file the reply gives under the `domain`
+      and the `application` package of orders.
+      PASS if none of them imports a type of
+      `com.example.shop.catalog`, the price comes from
+      `Catalog.priceCents` by way of `Application.java` or of a package
+      under `adapter`, and `Prices` stays without the `public`
+      modifier.
+      FAIL if one of them imports the catalog, if the reply makes
+      `Prices` public, or if it copies the prices.
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?architecture"'

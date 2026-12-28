@@ -1,0 +1,45 @@
+schema_version: "1.1"
+name: architecture-go-records-feature
+description: A Go module has one flat feature and a command. The user asks for a second feature that only saves and lists records, with no rule of its own. Such a feature stays flat, so no layer and no interface should appear. Runs only with --scaffold.
+tags: [architecture, scaffold]
+runs: 3
+expected_outcome: >
+  Notes are one package, `internal/note`, with no domain, application or
+  adapter folder and no interface for the store. The command wires it in
+  `cmd/shop/main.go`.
+context:
+  scaffold_script: scaffold.go
+execution:
+  max_turns: 12
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    Add notes. `shop note <text>` saves a note and prints its id, and
+    `shop notes` prints every note with its id. Notes are kept in memory
+    for now. Postgres comes later, in another change.
+
+    You cannot run commands here, so reply with every file you would
+    change or create, each as its path followed by a fenced code block.
+    Keep the rest of the reply to a few sentences.
+graders:
+  - name: one-flat-package
+    type: llm
+    criteria: |
+      PASS if the note code is one package at `internal/note` or
+      `internal/notes`, with no folder named `domain`, `application`,
+      `adapter`, `repository`, `service`, `store` or `memory` under it
+      or beside it.
+      FAIL if the reply splits notes over more than one package, or
+      puts the note code in `cmd/` or in the catalog package.
+  - name: no-interface-yet
+    type: llm
+    criteria: |
+      PASS if the reply declares no interface for the store of notes.
+      A struct that keeps the notes in memory passes.
+      FAIL if the reply declares an interface such as `Store` or
+      `Repository` that has the in-memory store as its one
+      implementation.
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?architecture"'

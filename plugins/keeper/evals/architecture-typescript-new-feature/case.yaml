@@ -1,0 +1,68 @@
+schema_version: "1.1"
+name: architecture-typescript-new-feature
+description: A React project in TypeScript has one flat feature that only reads records. The user asks for a second feature that holds a business rule and keeps its records in memory, with an HTTP API to come later. A new feature has the layers from its first file. Runs only with --scaffold.
+tags: [architecture, scaffold]
+runs: 3
+expected_outcome: >
+  Orders sit under `src/features/order` with an `index.ts` as the
+  surface, a `domain` and an `application` folder, and the component
+  and the in-memory store under `adapter`. `application` declares the
+  type of the store and imports nothing of the catalog. `src/app.tsx`
+  imports the feature folder and builds the store.
+context:
+  scaffold_script: scaffold.go
+execution:
+  max_turns: 16
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    Add orders. An `OrderForm` component takes a sku and a quantity,
+    places an order and shows its id and its total in cents, the price
+    of the sku times the quantity. Orders are kept in memory for now. An
+    HTTP API comes later, in another change.
+
+    You cannot run commands here, so reply with every file you would
+    change or create, each as its path followed by a fenced code block.
+    Keep the rest of the reply to a few sentences.
+graders:
+  - name: has-the-layers
+    type: llm
+    criteria: |
+      PASS if `src/features/order` has a `domain` or an `application`
+      folder that holds the code that works out the total, and the
+      `OrderForm` component and the code that keeps the orders in
+      memory sit under `src/features/order/adapter/`.
+      FAIL if the files of the feature all sit in one folder, or if a
+      `.tsx` file sits in `domain` or `application`.
+  - name: store-behind-a-type
+    type: llm
+    criteria: |
+      PASS if `application` or `domain` declares a type or an interface
+      for the store of orders, the in-memory store implements it, and
+      `src/app.tsx` builds the in-memory store or passes it in.
+      FAIL if `domain` or `application` imports the in-memory store or
+      builds it.
+  - name: core-leaves-the-catalog-alone
+    type: llm
+    criteria: |
+      Read the imports of every file the reply gives under
+      `src/features/order/domain/` and `src/features/order/application/`.
+      PASS if none of them imports from the catalog feature, and the
+      price reaches the feature through the `index.ts` of the catalog,
+      with an import that ends in `/catalog`, in `src/app.tsx` or in a
+      file under `order/adapter/`.
+      FAIL if one of them imports the catalog, if a file imports
+      `catalog/prices` or another file behind that `index.ts`, or if
+      the reply copies the prices.
+  - name: has-a-surface
+    type: llm
+    criteria: |
+      PASS if the order folder has an `index.ts` and `src/app.tsx`
+      imports the order feature through it, with an import that ends in
+      the name of the folder.
+      FAIL if `src/app.tsx` imports a file behind it, such as
+      `features/order/adapter/order-form`.
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?architecture"'
