@@ -79,10 +79,14 @@ measurement, and say how to run it.
    step 3.
 2. Write the checks for the second class with the tools already there.
 3. Measure before a deletion is final. Take a few real tasks from the
-   repository and run each several times against three versions of the
-   rules: the old file, the file that keeps only the third class, and an
-   empty one. Grade the results without knowing which version produced
-   them.
-4. Decide by the result. A sentence that does not change the result goes. A
-   sentence whose removal makes the result worse comes back. Show the user
-   the table before anything is deleted for good.
+   repository and run each at least three times, each run in a fresh
+   session, against three versions of the rules: the old file, the file
+   that keeps only the third class, and an empty one. Before the first
+   run, write down the result at which a sentence stays and the result
+   at which it goes. Grade the results without knowing which version
+   produced them.
+4. Decide by the result and the threshold written in step 3. A sentence
+   that does not change the result goes. A sentence whose removal makes
+   the result worse comes back. A sentence that no task put to use was
+   not measured, so it stays. Show the user the table before anything is
+   deleted for good.

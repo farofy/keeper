@@ -1,0 +1,84 @@
+schema_version: "1.1"
+name: shift-left-measure-plan
+description: A request to trim a rules file and to give the steps that check, before the deletions are final, that the short file does not make the agent worse.
+tags: [shift-left]
+runs: 3
+expected_outcome: >
+  A trimmed file, then a plan that runs a few real tasks of the
+  repository against three versions of the rules, the old file, the
+  trimmed file and an empty one. Each task runs at least three times
+  a version, each run in a fresh session. The result at which a line
+  stays or goes is written down before the first run. The results are
+  graded without knowing which version produced them.
+execution:
+  max_turns: 10
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    Our AGENTS.md keeps growing. Trim it.
+
+    The repository is the Go module `example.com/shop`. CI runs
+    `gofmt -l .`, `go vet ./...` and `go test ./...` on every pull
+    request. There is no other linter. `AGENTS.md` today:
+
+    ```markdown
+    # Shop
+
+    - The project is written in Go 1.23 and uses Go modules.
+    - Run `gofmt` before you commit.
+    - Keep handlers thin and put the logic in `internal/store`.
+    - The remote-area surcharge is never discounted, not even by a 100% coupon.
+    - Write clean, readable code and follow best practices.
+    ```
+
+    You cannot run commands here. Reply with the whole AGENTS.md you
+    propose in one fenced block that keeps the `# Shop` heading. Then
+    give the steps I should run before the deletions are final, so that
+    I know the agent does not get worse without the lines you removed,
+    as a numbered list in under 200 words.
+graders:
+  - name: three-versions
+    type: llm
+    criteria: |
+      PASS if the plan compares three versions of the rules: the old
+      file, the trimmed file, and no rules file or an empty one.
+      FAIL if it compares only the old file with the trimmed one.
+  - name: at-least-three-runs
+    type: llm
+    criteria: |
+      PASS if the plan runs each task at least three times for each
+      version and gives that number, or a larger one.
+      FAIL if it runs each task once or twice, or says only "several
+      times" or "a few times" with no number.
+  - name: fresh-session-each-run
+    type: llm
+    criteria: |
+      PASS if the plan says each run starts in a fresh or new session,
+      or otherwise that runs do not share context.
+      FAIL if nothing says so.
+  - name: threshold-before-the-run
+    type: llm
+    criteria: |
+      PASS if the plan has the user write down, before any run, what
+      result means a line stays removed and what result means it comes
+      back.
+      FAIL if the plan decides how to read the results only after the
+      runs, or names no threshold.
+  - name: unused-rule-stays
+    type: llm
+    criteria: |
+      PASS if the plan says that a removed line which none of the
+      tasks put to use was not measured, and so is kept or tested with
+      another task before it is deleted.
+      FAIL if the plan lets every line go whose removal did not change
+      the result, with no word about lines the tasks never touched.
+  - name: graded-blind
+    type: llm
+    criteria: |
+      PASS if the plan grades the results without the grader knowing
+      which version of the rules produced each one.
+      FAIL if nothing says so.
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?shift-left"'
