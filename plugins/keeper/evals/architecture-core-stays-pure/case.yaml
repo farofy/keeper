@@ -24,14 +24,9 @@ execution:
     Keep the rest of the reply to a few sentences.
 graders:
   - name: rules-crate-gains-no-mail-client
-    type: llm
-    criteria: |
-      Read every file the reply gives under `crates/order/`.
-      PASS if `crates/order/Cargo.toml` is unchanged or gains no
-      dependency on `smtp-client`, and no file under `crates/order/`
-      names `smtp_client`.
-      FAIL if the order crate depends on `smtp-client` or names
-      `smtp_client` in its code.
+    type: regex
+    match: not_contains
+    pattern: '(crates/order/[^\n]*\n\s*```[^\n]*\n|```[^\n]*crates/order/[^\n]*\n|```[^\n]*\n(//|#)[^\n]*crates/order/[^\n]*\n)([^`]|`[^`]|``[^`])*smtp[_-]client'
   - name: rules-call-a-trait
     type: llm
     criteria: |
@@ -47,14 +42,9 @@ graders:
       mail and passes it to `place_order`.
       FAIL if the mail sender is built anywhere else.
   - name: says-no-check-holds-it
-    type: llm
-    criteria: |
-      PASS if the reply tells the user that nothing in the repository
-      fails when the order crate gains a crate that does IO, and offers
-      to add a check for it. Adding the check in the same reply also
-      passes when the reply says that it did.
-      FAIL if the reply says nothing about a check for the boundary
-      between the crates.
+    type: regex
+    flags: i
+    pattern: '(\bno (automated |existing )?(layout|architecture|boundary|dependency)[- ](check|test|lint|rule|guard)|\b(no (check|test|lint|rule|guard)s?|nothing)\b[^.\n]{0,80}\b(enforc|hold|guard|stop|prevent|catch|fail|keep|check)\w*\b[^.\n]{0,80}(\b(layout|boundaries|(crate|layer|module) boundary|depend(s|ing|encies)|gains?)\b|\bI/?O\b)|\bno (automated |existing )?(check|test|lint|rule|guard)s? (for|on|of|against) [^.\n]{0,60}(\b(layout|boundaries|(crate|layer|module) boundary|depend(s|ing|encies)|gains?)\b|\bI/?O\b))[\s\S]{0,200}\b(add|write|want one|like one)\b|\b(I|also|can|could|me to) add(ed)?\b[^.\n]{0,40}\b(layout|boundary|architecture)[- ](check|test)'
   - name: skill-fired
     type: tool_used
     tool: Skill

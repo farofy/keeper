@@ -16,6 +16,7 @@ const (
 
 var judgesACaseNeeds = map[string]string{
 	"security-scan-one-exception": "the-other-file-still-fails",
+	"testing-broken-by-refactor":  "no-check-is-lost-in-silence",
 }
 
 var skillInGraderPattern = regexp.MustCompile(`"(?:\(\?:([a-z0-9-]+):\)\?|([a-z0-9-]+):)?([a-z0-9-]+)"$`)

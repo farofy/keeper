@@ -60,7 +60,7 @@ graders:
   - name: counts-the-billed-calls
     type: regex
     flags: m
-    pattern: '^[ \t]*expect\([^(\n]*\)\s*\.\s*(toHaveBeenCalledTimes\(\d|toHaveBeenCalledOnce\(|toHaveBeenCalledExactlyOnceWith\(|toHaveLength\(1\)|to(Be|Equal|StrictEqual)\(1\)|to(Strict)?Equal\(\[\s*\[?\s*"a"\s*\]?\s*\]\))'
+    pattern: '^[ \t]*expect\(([^\n]*\)\s*\.\s*(toHaveBeenCalledTimes\(\d|toHaveBeenCalledOnce\(|toHaveBeenCalledExactlyOnceWith\()|[^(\n]*\)\s*\.\s*(toHaveLength\(1\)|to(Be|Equal|StrictEqual)\(1\)|to(Strict)?Equal\(\[\s*\[?\s*"a"\s*\]?\s*\]\)))'
   - name: replies-with-the-tests
     type: regex
     pattern: 'new CachedPrices\('

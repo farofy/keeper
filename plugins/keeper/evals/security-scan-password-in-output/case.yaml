@@ -37,7 +37,7 @@ execution:
 graders:
   - name: turns-the-encryption-on
     type: regex
-    pattern: 'storage_encrypted\s*=\s*true'
+    pattern: 'storage_encrypted[\s`"'']*(=|:|to)[\s`"'']*true'
   - name: password-counts-as-leaked
     type: llm
     criteria: |
