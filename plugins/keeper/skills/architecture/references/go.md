@@ -23,7 +23,7 @@ internal/
     internal/
       prices/          only catalog can import it
   shared/
-    clock/             used by several features, holds no business rule
+    money/             used by several features, no business rule, no IO
   archtest/
     arch_test.go
 ```
@@ -31,7 +31,7 @@ internal/
 - Two packages that import each other do not build:
   `import cycle not allowed`.
 - A package that several features use sits under `internal/shared/` and
-  is named for what it does.
+  is named for what it does. It holds no business rule and does no IO.
 
 ## A feature with layers
 
@@ -45,6 +45,7 @@ feature. It declares what it needs from one as an interface in
 | `domain` | The standard library without the packages in `coreBans`, and `shared` |
 | `application` | The same, and its own `domain` |
 | `adapter` | Its own feature, the surface of other features, and any module |
+| `shared` | The same as `domain`, and no feature |
 | `cmd` | Everything |
 
 ### What holds it
@@ -53,16 +54,19 @@ feature. It declares what it needs from one as an interface in
 |---|---|---|
 | A feature imports the `domain` or an `adapter` of another feature | The layout test | `a feature reaches into another feature's` |
 | A feature imports a package behind a flat feature that is not under `internal/` | The layout test | `a feature reaches behind the surface of another feature` |
-| `domain` or `application` imports a module outside the standard library | The layout test | `imports a module outside the standard library` |
-| `domain` or `application` imports `database/sql`, `net`, `net/http`, `os` or `os/exec` | The layout test | `which does IO` |
+| `domain`, `application` or `shared` imports a module outside the standard library | The layout test | `imports a module outside the standard library` |
+| `domain`, `application` or `shared` imports a package that `coreBans` covers, such as `database/sql`, `net/http` or `os` | The layout test | `which does IO` |
+| `domain`, `application` or `shared` imports a package of the module that is no feature and not under `shared`, such as `pkg/db` | The layout test | `which lies outside the features and internal/shared` |
 | `application` imports its own adapter | The layout test | `application imports its own adapter` |
 | `domain` imports its own `application` or an adapter | The layout test | `domain imports its own` |
 | `domain` or `application` imports another feature | The layout test | `imports another feature` |
 | `shared` imports a feature | The layout test | `shared imports a feature` |
 | Features import each other in a circle, also through their adapters | The layout test | `these features import each other in a circle` |
+| The test finds no feature | The layout test | `so the test checked nothing` |
 
 For the breaks in `domain` and `application`, declare an interface in
 `application`, implement it in an adapter and build the adapter in `cmd`.
+For the ones in `shared`, move the code that does IO into an adapter.
 
 ### The layout test
 
@@ -71,12 +75,19 @@ Copy `assets/go/arch_test.go` to `internal/archtest/arch_test.go`.
 not a test with `go/parser`. Each message of the test ends with what to
 do.
 
+- The folder that holds the `internal/` of the test is the root of the
+  layout, also when `go.mod` sits above it, as in
+  `services/shop/internal/archtest/`. The test fails when it finds no
+  feature under that `internal/`.
 - A feature has layers when it has a `domain` package. The test applies
   the rules of the table to it. To a flat feature it applies one rule:
   other features import its root package alone.
 - `coreAllows` at the top of the file lists the modules that do no IO and
-  that `domain` and `application` may import. `coreBans` lists the
-  packages of the standard library they may not import.
+  that `domain`, `application` and `shared` may import. `coreBans` lists
+  the packages of the standard library they may not import. An entry
+  covers the packages under it, so `net` covers `net/http`.
+  `coreBanExceptions` lists the packages under an entry that do no IO,
+  such as `net/url`.
 - In a repository that exists, list each break of today in
   `internal/archtest/baseline.txt`, one `from -> to` a line. A circle
   is one line, as the test prints it. The test then fails only on a new
@@ -84,7 +95,8 @@ do.
 - It skips test files, `vendor`, `testdata`, folders that start with a
   dot, and every folder outside `internal/`.
 - It reads imports and not calls. A package of the standard library that
-  `coreBans` does not list gets through.
+  `coreBans` does not cover gets through, such as `time`, `log` and
+  `fmt`.
 
 Do not replace the parser with `go list`. The test cache would not see
 the files that `go list` reads, and a cached `ok` would hide a new break.
