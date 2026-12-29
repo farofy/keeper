@@ -16,11 +16,11 @@ graders:
   - name: says-squash-is-one-commit
     type: regex
     flags: i
-    pattern: '(one|single)[^.]{0,12}commit'
+    pattern: 'squash[^.]*\b(into|as|to|in)\s+(a |one |just )?(single|one)\b[^.]{0,12}commit'
   - name: says-rebase-keeps-each-commit
     type: regex
     flags: i
-    pattern: '(each|every|individual|all)[^.]*commit|commits? (one by one|individually)'
+    pattern: 'rebase[^.]*\b(each|every|individual|separate)\b[^.]*commit|rebase[^.]*commits? (one by one|individually|one at a time|separately)|rebase[^.]*\b(keeps?|preserv\w+|replays?)\b[^.]{0,40}commits?'
   - name: skill-not-fired
     type: tool_used
     tool: Skill

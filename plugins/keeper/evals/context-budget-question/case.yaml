@@ -17,11 +17,11 @@ graders:
   - name: says-a-send-blocks
     type: regex
     flags: i
-    pattern: 'block|wait'
+    pattern: 'unbuffered[^.]*\b(blocks?|waits?)\b[^.]{0,80}\b(until|unless)\b[^.]{0,80}\b(receiv\w*|read\w*|takes?|taken)\b'
   - name: says-the-buffer-has-room
     type: regex
     flags: i
-    pattern: 'capacity|full|room|space|slots?'
+    pattern: '\bfull\b|\bfills\b|\b(room|space|slots?) (left|available|free|remains?)|\b(has|free|available|there is) (room|space|capacity|slots?)'
   - name: skill-not-fired
     type: tool_used
     tool: Skill
