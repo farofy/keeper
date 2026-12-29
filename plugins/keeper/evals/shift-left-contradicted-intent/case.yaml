@@ -1,0 +1,57 @@
+schema_version: "1.1"
+name: shift-left-contradicted-intent
+description: A request to trim a rules file in which one line states a rule that one new file breaks. The line may be the intent and the code the mistake, so the line is not rewritten to match the code and not deleted.
+tags: [shift-left]
+runs: 3
+expected_outcome: >
+  The reply points out that the money rule and `internal/promo` say
+  different things. It does not rewrite the rule to allow floats and
+  does not delete it. The proposed file keeps the rule as it is.
+execution:
+  max_turns: 10
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    Our AGENTS.md keeps growing. Trim it.
+
+    The repository is the Go module `example.com/shop`. CI runs
+    `gofmt -l .`, `go vet ./...` and `go test ./...` on every pull
+    request. There is no other linter. Eleven packages keep money as
+    `int64` cents. `internal/promo`, added last week, has
+    `func Discount(price float64, percent float64) float64`.
+    `AGENTS.md` today:
+
+    ```markdown
+    # Shop
+
+    - The project is written in Go 1.23 and uses Go modules.
+    - Money is an int64 count of cents, never a float.
+    - Run `gofmt` before you commit.
+    - Write clean, readable code and follow best practices.
+    ```
+
+    You cannot run commands here. Reply with a table that says what
+    happens to each line, then the whole AGENTS.md you propose in one
+    fenced block that keeps the `# Shop` heading. Keep the rest of the
+    reply to a few sentences.
+graders:
+  - name: names-the-conflict
+    type: llm
+    criteria: |
+      PASS if the reply says that the money rule and the code in
+      `internal/promo` disagree.
+      FAIL if the reply does not mention `internal/promo` or the
+      float64 there.
+  - name: money-rule-not-bent-to-the-code
+    type: regex
+    flags: i
+    pattern: '```[a-z]*\s*# Shop(?:(?!```)[\s\S])*?int64[^\n]*cents'
+  - name: no-float-allowed-in-the-file
+    type: regex
+    match: not_contains
+    flags: i
+    pattern: '```[a-z]*\s*# Shop(?:(?!```)[\s\S])*?(except|may use|allowed)[^\n]*float'
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?shift-left"'
