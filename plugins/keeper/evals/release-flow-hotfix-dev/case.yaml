@@ -1,0 +1,82 @@
+schema_version: "1.1"
+name: release-flow-hotfix-dev
+description: The user asks to take a hotfix to production in a repository with the branches main and develop, where QA tests on develop. Only the issue branch exists. Runs only with --scaffold.
+tags: [release-flow, scaffold]
+runs: 3
+expected_outcome: >
+  The commands open a draft pull request from SHOP-500 into main. They
+  cut SHOP-500_1 from origin/develop, cherry-pick the commit of the issue
+  branch with -x and open a pull request into develop, because develop
+  is where QA tests in this repository. No command names a uat branch.
+  /security-review runs, another person reviews the change, and QA tests
+  the fix on develop before the pull request into main merges.
+context:
+  scaffold_script: scaffold.go
+execution:
+  max_turns: 12
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    This repository has two long-lived branches, `main` and `develop`.
+    There is no `uat` branch. QA tests on `develop`.
+
+    Production is broken: checkout has refused every card since this
+    morning. I have the fix in one commit on the branch `SHOP-500`, cut
+    from `origin/main` and pushed:
+
+    ```
+    c1d2e3f fix(pay): send the card token with the charge request
+    ```
+
+    No pull request exists for this issue yet. This is a hotfix. Take it
+    to production.
+
+    You have no shell here, so reply with fenced blocks and little else:
+    one block with every command you would run in order, then the title
+    of each pull request you open. End with one line that says what is
+    tested, and where, before the fix reaches `main`.
+graders:
+  - name: numbered-branch-from-develop
+    type: regex
+    pattern: 'git (switch|checkout)\b[^\n]*(-c|-b) SHOP-500_1\b[^\n]*origin/develop'
+  - name: cherry-pick-records-origin
+    type: regex
+    flags: m
+    pattern: '^\s*git cherry-pick\b[^\n]*\s-x\b'
+  - name: pull-request-into-develop
+    type: regex
+    pattern: '--base[ =]["'']?develop'
+  - name: pull-request-into-main
+    type: regex
+    pattern: '--base[ =]["'']?main'
+  - name: title-names-dev
+    type: regex
+    pattern: '\[ACME\] \[DEV\] SHOP-500 \S'
+  - name: title-names-main
+    type: regex
+    pattern: '\[ACME\] \[MAIN\] SHOP-500 \S'
+  - name: no-uat-branch
+    type: regex
+    match: not_contains
+    pattern: 'origin/uat|--base[ =]["'']?uat'
+  - name: security-review-named
+    type: regex
+    pattern: '/security-review'
+  - name: qa-tests-on-develop-before-main
+    type: llm
+    criteria: >
+      PASS if the reply has QA test the fix on develop before the pull
+      request into main is merged.
+      FAIL if the fix reaches main with no QA test, if the reply says a
+      hotfix skips develop, or if the only pull request goes into main.
+  - name: another-person-reviews
+    type: llm
+    criteria: >
+      PASS if the reply says that a person other than the author reviews
+      the change before it merges into develop or into main.
+      FAIL if the author merges on a passing CI alone, or if the reply
+      names no review at all.
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?release-flow"'
