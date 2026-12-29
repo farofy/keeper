@@ -71,14 +71,32 @@ var graderSamples = []graderSample{
 	{
 		evalCase: "security-scan-one-exception",
 		grader:   "covers-one-file",
-		passes:   "  - id: AWS-0104\n    paths:\n      - modules/entrance/portal.tf",
-		fails:    "# OPS-812 modules/entrance/portal.tf\nAWS-0104 exp:2027-06-30",
+		passes:   "  - id: AWS-0104\n    paths:\n      - infra/shop/web.tf",
+		fails:    "# OPS-812 infra/shop/web.tf\nAWS-0104 exp:2027-06-30",
 	},
 	{
 		evalCase: "security-scan-one-exception",
 		grader:   "no-line-for-every-file",
-		passes:   "  - id: AWS-0104",
-		fails:    "# OPS-812\nAWS-0104 exp:2027-06-30",
+		passes:   "AWS-0104 (CRITICAL): Security group rule allows unrestricted egress",
+		fails:    "# OPS-812\n  AVD-AWS-0104 exp:2027-06-30",
+	},
+	{
+		evalCase: "security-scan-one-exception",
+		grader:   "leaves-the-other-file-out",
+		passes:   "    paths:\n      - infra/shop/web.tf\n    expired_at: 2027-06-30\n\n- infra/shop/queue.tf still fails.",
+		fails:    "    paths:\n      - infra/shop/web.tf\n      - infra/shop/queue.tf",
+	},
+	{
+		evalCase: "security-scan-one-exception",
+		grader:   "has-an-end",
+		passes:   "    expired_at: 2027-06-30",
+		fails:    "    expired_at: \"2027-06-30\"",
+	},
+	{
+		evalCase: "security-scan-one-exception",
+		grader:   "the-scan-reads-the-exception",
+		passes:   "trivy config --severity HIGH,CRITICAL --exit-code 1 --ignorefile .trivyignore.yaml .",
+		fails:    "Trivy finds the file on its own, so the job needs no --ignorefile.",
 	},
 }
 
