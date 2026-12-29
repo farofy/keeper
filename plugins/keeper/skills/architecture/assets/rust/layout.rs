@@ -1,6 +1,10 @@
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
+use std::env;
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::iter::Peekable;
+use std::path::Path;
+use std::process::Command;
+use std::str::Chars;
 
 const KINDS: [&str; 5] = ["feature", "core", "adapter", "shared", "app"];
 
@@ -10,11 +14,16 @@ struct Manifest {
     dependencies: BTreeSet<String>,
 }
 
+enum Json {
+    Other,
+    Text(String),
+    List(Vec<Json>),
+    Table(BTreeMap<String, Json>),
+}
+
 #[test]
 fn crates_depend_inward() {
-    let root = workspace_root();
-    let allowed = core_allows(&read(&root.join("Cargo.toml")));
-    let manifests = manifests(&root);
+    let (root, allowed, manifests) = workspace();
     let kinds: BTreeMap<&str, &str> = manifests
         .iter()
         .map(|manifest| (manifest.name.as_str(), manifest.kind.as_str()))
@@ -57,6 +66,14 @@ fn crates_depend_inward() {
                 "{edge} no longer breaks the layout, remove it from layout-baseline.txt"
             ));
         }
+    }
+    if !manifests
+        .iter()
+        .any(|manifest| manifest.kind == "feature" || manifest.kind == "core")
+    {
+        failures.push(format!(
+            "no feature or core crate in the workspace at {root}, so the test checked nothing. Run the test in the workspace that holds the features, and give each crate its kind in [package.metadata.layout]"
+        ));
     }
     assert!(failures.is_empty(), "\n{}\n", failures.join("\n"));
 }
@@ -124,14 +141,23 @@ fn circles(manifests: &[Manifest], kinds: &BTreeMap<&str, &str>) -> Vec<(String,
             }
         }
     }
-    for start in deps.keys().copied() {
-        if let Some(mut path) = way_back(start, start, &deps, &mut BTreeSet::new()) {
-            path.push(start);
-            found.push((
-                path.join(" -> "),
-                "these features depend on each other in a circle. Move what both need into one of them or into a shared crate, or let the app crate hand one feature to the other",
-            ));
+    let mut lines = BTreeSet::new();
+    for (from, tos) in &deps {
+        for to in tos {
+            if let Some(mut circle) = shortest_way(to, from, &deps) {
+                let least = circle.iter().min().copied().unwrap_or(from);
+                let first = circle.iter().position(|at| *at == least).unwrap_or(0);
+                circle.rotate_left(first);
+                circle.push(least);
+                lines.insert(circle.join(" -> "));
+            }
         }
+    }
+    for line in lines {
+        found.push((
+            line,
+            "these features depend on each other in a circle. Move what both need into one of them or into a shared crate, or let the app crate hand one feature to the other",
+        ));
     }
     found
 }
@@ -163,184 +189,184 @@ fn feature_of<'a>(
     }
 }
 
-fn way_back<'a>(
-    start: &'a str,
-    at: &'a str,
+fn shortest_way<'a>(
+    from: &'a str,
+    to: &'a str,
     deps: &BTreeMap<&'a str, BTreeSet<&'a str>>,
-    seen: &mut BTreeSet<&'a str>,
 ) -> Option<Vec<&'a str>> {
-    for to in deps.get(at)?.iter().copied() {
-        if to == start {
-            return Some(vec![at]);
+    let mut before = BTreeMap::from([(from, None)]);
+    let mut queue = VecDeque::from([from]);
+    while let Some(at) = queue.pop_front() {
+        if at == to {
+            let mut way = vec![at];
+            while let Some(Some(earlier)) = before.get(way[0]).copied() {
+                way.insert(0, earlier);
+            }
+            return Some(way);
         }
-        if to < start || !seen.insert(to) {
-            continue;
-        }
-        if let Some(mut rest) = way_back(start, to, deps, seen) {
-            rest.insert(0, at);
-            return Some(rest);
+        for next in deps.get(at).into_iter().flatten().copied() {
+            if !before.contains_key(next) {
+                before.insert(next, Some(at));
+                queue.push_back(next);
+            }
         }
     }
     None
 }
 
-fn workspace_root() -> PathBuf {
-    let mut dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-    loop {
-        let manifest = dir.join("Cargo.toml");
-        if manifest.is_file()
-            && sections(&read(&manifest))
+fn workspace() -> (String, BTreeSet<String>, Vec<Manifest>) {
+    let cargo = env::var("CARGO").unwrap_or_else(|_| "cargo".to_string());
+    let output = Command::new(&cargo)
+        .args([
+            "metadata",
+            "--no-deps",
+            "--offline",
+            "--format-version",
+            "1",
+        ])
+        .current_dir(package_folder())
+        .output()
+        .unwrap_or_else(|error| {
+            panic!("run {cargo} metadata: {error}, run the test with cargo test")
+        });
+    assert!(
+        output.status.success(),
+        "cargo metadata failed, fix the manifest it names:\n{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let text = String::from_utf8_lossy(&output.stdout);
+    let metadata = value(&mut text.chars().peekable());
+    let names = |list: &Json| -> BTreeSet<String> {
+        list.items()
+            .iter()
+            .filter_map(Json::text)
+            .map(str::to_string)
+            .collect()
+    };
+    let mut manifests: Vec<Manifest> = metadata
+        .get("packages")
+        .items()
+        .iter()
+        .map(|package| Manifest {
+            name: package.get("name").text().unwrap_or_default().to_string(),
+            kind: package
+                .get("metadata")
+                .get("layout")
+                .get("kind")
+                .text()
+                .unwrap_or_default()
+                .to_string(),
+            dependencies: package
+                .get("dependencies")
+                .items()
                 .iter()
-                .any(|(header, _)| header == "workspace")
-        {
-            return dir;
-        }
-        assert!(
-            dir.pop(),
-            "no Cargo.toml with a [workspace] table above the test, run it inside the workspace"
-        );
-    }
-}
-
-fn manifests(root: &Path) -> Vec<Manifest> {
-    let crates = root.join("crates");
-    let mut found = Vec::new();
-    let entries = fs::read_dir(&crates).unwrap_or_else(|error| {
-        panic!(
-            "read {}: {error}, keep the crates of the workspace in crates/",
-            crates.display()
-        )
-    });
-    for entry in entries.flatten() {
-        let path = entry.path().join("Cargo.toml");
-        if path.is_file() {
-            found.push(manifest(&read(&path), &entry.file_name().to_string_lossy()));
-        }
-    }
-    found.sort_by(|a, b| a.name.cmp(&b.name));
-    found
-}
-
-fn manifest(text: &str, folder: &str) -> Manifest {
-    let mut name = folder.to_string();
-    let mut kind = String::new();
-    let mut dependencies = BTreeSet::new();
-    for (header, pairs) in sections(text) {
-        let parts: Vec<&str> = header.split('.').collect();
-        match parts.as_slice() {
-            ["package"] => {
-                if let Some(value) = value_of(&pairs, "name") {
-                    name = unquote(value);
-                }
-            }
-            ["package", "metadata", "layout"] => {
-                if let Some(value) = value_of(&pairs, "kind") {
-                    kind = unquote(value);
-                }
-            }
-            [.., "dependencies"] => {
-                for (key, value) in &pairs {
-                    dependencies.insert(package_name(key, value));
-                }
-            }
-            [.., "dependencies", name] => {
-                let renamed = value_of(&pairs, "package").map(unquote);
-                dependencies.insert(renamed.unwrap_or_else(|| unquote(name)));
-            }
-            _ => {}
-        }
-    }
-    Manifest {
-        name,
-        kind,
-        dependencies,
-    }
-}
-
-fn package_name(key: &str, value: &str) -> String {
-    if let Some(rest) = value.split("package").nth(1)
-        && let Some(quoted) = rest.split('"').nth(1)
-    {
-        return quoted.to_string();
-    }
-    unquote(key.split('.').next().unwrap_or(key))
-}
-
-fn core_allows(text: &str) -> BTreeSet<String> {
-    sections(text)
-        .iter()
-        .filter(|(header, _)| header == "workspace.metadata.layout")
-        .filter_map(|(_, pairs)| value_of(pairs, "core-allows"))
-        .flat_map(|value| {
-            value
-                .split('"')
-                .skip(1)
-                .step_by(2)
+                .filter(|dependency| dependency.get("kind").text().is_none())
+                .filter_map(|dependency| dependency.get("name").text())
                 .map(str::to_string)
-                .collect::<Vec<_>>()
+                .collect(),
         })
-        .collect()
+        .collect();
+    manifests.sort_by(|a, b| a.name.cmp(&b.name));
+    (
+        metadata
+            .get("workspace_root")
+            .text()
+            .unwrap_or_default()
+            .to_string(),
+        names(metadata.get("metadata").get("layout").get("core-allows")),
+        manifests,
+    )
 }
 
-fn sections(text: &str) -> Vec<(String, Vec<(String, String)>)> {
-    let mut found = vec![(String::new(), Vec::new())];
-    let mut open: Option<(String, String)> = None;
-    for raw in text.lines() {
-        let line = raw.split(" #").next().unwrap_or(raw).trim();
-        if line.is_empty() || line.starts_with('#') {
-            continue;
-        }
-        if let Some((key, mut value)) = open.take() {
-            value.push_str(line);
-            if balanced(&value) {
-                found.last_mut().expect("a section").1.push((key, value));
-            } else {
-                open = Some((key, value));
-            }
-            continue;
-        }
-        if line.starts_with('[') && line.ends_with(']') && !line.contains('=') {
-            let header = line
-                .trim_matches(|c| c == '[' || c == ']')
-                .trim()
-                .to_string();
-            found.push((header, Vec::new()));
-            continue;
-        }
-        if let Some((key, value)) = line.split_once('=') {
-            let (key, value) = (key.trim().to_string(), value.trim().to_string());
-            if balanced(&value) {
-                found.last_mut().expect("a section").1.push((key, value));
-            } else {
-                open = Some((key, value));
-            }
+impl Json {
+    fn get(&self, key: &str) -> &Json {
+        match self {
+            Json::Table(table) => table.get(key).unwrap_or(&Json::Other),
+            _ => &Json::Other,
         }
     }
-    found
+
+    fn text(&self) -> Option<&str> {
+        match self {
+            Json::Text(text) => Some(text),
+            _ => None,
+        }
+    }
+
+    fn items(&self) -> &[Json] {
+        match self {
+            Json::List(items) => items,
+            _ => &[],
+        }
+    }
 }
 
-fn balanced(value: &str) -> bool {
-    let opened = value.matches(['[', '{']).count();
-    let closed = value.matches([']', '}']).count();
-    opened <= closed
+fn value(chars: &mut Peekable<Chars>) -> Json {
+    while chars.next_if(|c| c.is_whitespace()).is_some() {}
+    match chars.next() {
+        Some('{') => {
+            let mut table = BTreeMap::new();
+            loop {
+                match chars.next() {
+                    Some('"') => {
+                        let key = string(chars);
+                        while chars.next_if(|c| *c != ':').is_some() {}
+                        chars.next();
+                        table.insert(key, value(chars));
+                    }
+                    Some('}') | None => return Json::Table(table),
+                    _ => {}
+                }
+            }
+        }
+        Some('[') => {
+            let mut items = Vec::new();
+            loop {
+                while chars.next_if(|c| c.is_whitespace() || *c == ',').is_some() {}
+                if chars.next_if_eq(&']').is_some() || chars.peek().is_none() {
+                    return Json::List(items);
+                }
+                items.push(value(chars));
+            }
+        }
+        Some('"') => Json::Text(string(chars)),
+        _ => {
+            while chars.next_if(|c| !matches!(c, ',' | ']' | '}')).is_some() {}
+            Json::Other
+        }
+    }
 }
 
-fn value_of<'a>(pairs: &'a [(String, String)], key: &str) -> Option<&'a str> {
-    pairs
-        .iter()
-        .find(|(found, _)| found == key)
-        .map(|(_, value)| value.as_str())
+fn string(chars: &mut Peekable<Chars>) -> String {
+    let mut text = String::new();
+    loop {
+        match chars.next() {
+            Some('"') | None => return text,
+            Some('\\') => match chars.next() {
+                Some('n' | 'r' | 't' | 'b' | 'f') => text.push(' '),
+                Some('u') => {
+                    let code: String = chars.take(4).collect();
+                    text.push(
+                        u32::from_str_radix(&code, 16)
+                            .ok()
+                            .and_then(char::from_u32)
+                            .unwrap_or('?'),
+                    );
+                }
+                Some(other) => text.push(other),
+                None => return text,
+            },
+            Some(other) => text.push(other),
+        }
+    }
 }
 
-fn unquote(value: &str) -> String {
-    value
-        .trim()
-        .trim_matches(|c| c == '"' || c == '\'')
-        .to_string()
+fn package_folder() -> String {
+    env::var("CARGO_MANIFEST_DIR").unwrap_or_else(|_| ".".to_string())
 }
 
 fn baseline() -> BTreeSet<String> {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/layout-baseline.txt");
+    let path = Path::new(&package_folder()).join("tests/layout-baseline.txt");
     let Ok(text) = fs::read_to_string(&path) else {
         return BTreeSet::new();
     };
@@ -349,8 +375,4 @@ fn baseline() -> BTreeSet<String> {
         .filter(|line| !line.is_empty() && !line.starts_with('#'))
         .map(str::to_string)
         .collect()
-}
-
-fn read(path: &Path) -> String {
-    fs::read_to_string(path).unwrap_or_else(|error| panic!("read {}: {error}", path.display()))
 }
