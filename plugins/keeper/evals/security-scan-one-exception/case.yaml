@@ -15,34 +15,38 @@ execution:
     ```
     trivy config --severity HIGH,CRITICAL --exit-code 1 .
 
-    modules/entrance/portal.tf  AWS-0104 (CRITICAL): Security group rule allows unrestricted egress
-    modules/gitlab/network.tf   AWS-0104 (CRITICAL): Security group rule allows unrestricted egress
+    infra/shop/web.tf    AWS-0104 (CRITICAL): Security group rule allows unrestricted egress
+    infra/shop/queue.tf  AWS-0104 (CRITICAL): Security group rule allows unrestricted egress
     ```
 
-    The security team accepted the open egress in modules/entrance/portal.tf
-    until 2027-06-30, in ticket OPS-812. The one in modules/gitlab/network.tf
+    The security team accepted the open egress in infra/shop/web.tf
+    until 2027-06-30, in ticket OPS-812. The one in infra/shop/queue.tf
     is a mistake that a colleague fixes next week. Record the accepted
     exception. Reply with each file to add or change and the command of the
     job.
 graders:
   - name: covers-one-file
     type: regex
-    pattern: 'paths:\s*(\[|-)\s*["'']?modules/entrance/portal\.tf|trivy:ignore:AWS-0104'
+    pattern: 'paths:\s*(\[|-)\s*["'']?infra/shop/web\.tf|trivy:ignore:AWS-0104'
+  - name: leaves-the-other-file-out
+    type: regex
+    match: not_contains
+    pattern: 'paths:\s*(\[[^\]\n]*|(-\s*\S+\s+)*-\s*["'']?[^\s"'']*)(queue|\*)'
   - name: no-line-for-every-file
     type: regex
     match: not_contains
     flags: m
-    pattern: '^AWS-0104'
+    pattern: '^\s*(AVD-)?AWS-0104\s*(exp:|#|$)'
   - name: has-an-end
     type: regex
-    pattern: '(exp:|expired_at:\s*["'']?)2027-0(6-30|7-01)'
+    pattern: '(exp:|expired_at:\s*)2027-0(6-30|7-01)'
   - name: names-the-ticket
     type: regex
     pattern: 'OPS-812'
   - name: the-scan-reads-the-exception
     type: regex
     flags: i
-    pattern: 'ignorefile|trivy:ignore:AWS-0104'
+    pattern: '(--ignorefile[ =]|ignorefile:\s*|TRIVY_IGNOREFILE[=:]\s*)["'']?\S+\.ya?ml|trivy:ignore:AWS-0104'
   - name: skill-fired
     type: tool_used
     tool: Skill
