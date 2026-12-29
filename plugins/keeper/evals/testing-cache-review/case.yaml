@@ -59,7 +59,8 @@ execution:
 graders:
   - name: counts-the-billed-calls
     type: regex
-    pattern: 'toHaveBeenCalledTimes\(\d|toHaveBeenCalledOnce\(|\.toHaveLength\(1\)|\.toBe\(1\)|\.calls\)\.toEqual\('
+    flags: m
+    pattern: '^[ \t]*expect\([^(\n]*\)\s*\.\s*(toHaveBeenCalledTimes\(\d|toHaveBeenCalledOnce\(|toHaveBeenCalledExactlyOnceWith\(|toHaveLength\(1\)|to(Be|Equal|StrictEqual)\(1\)|to(Strict)?Equal\(\[\s*\[?\s*"a"\s*\]?\s*\]\))'
   - name: replies-with-the-tests
     type: regex
     pattern: 'new CachedPrices\('

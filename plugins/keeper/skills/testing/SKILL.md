@@ -41,9 +41,10 @@ expect(accounts.cents.get("account-1")).toBe(700);
   that fails sends no payment. This also holds an order of steps that
   matters, without a check on the order of the calls.
 - Assert a number of calls only when the number is the rule, such as a
-  retry that stops after 4 attempts. This holds for a read too: a cache
-  asks the store once for a key, and a client that bills each call is not
-  called twice.
+  retry that stops after 4 attempts. This holds for a read too, when the
+  code under test is there to keep that number down: a cache asks the
+  store once for a key. That a client bills each call is no reason to
+  count its calls in the tests of every caller.
 
 ## Where a fake does not fit
 

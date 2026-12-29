@@ -105,10 +105,46 @@ var graderSamples = []graderSample{
 		fails:    "@Mock(answer = Answers.RETURNS_DEFAULTS)\n  protected MemberMapper memberMapper;",
 	},
 	{
+		evalCase: "testing-query-interface",
+		grader:   "no-stand-in-for-the-mapper",
+		passes:   "@MockitoBean(name = \"adminUserApi\")\n  private AdminUserApi adminUserApi;\n  @Resource private MemberMapper memberMapper;",
+		fails:    "@MockitoBean(types = MemberMapper.class)\nclass DisableTest {",
+	},
+	{
+		evalCase: "testing-query-interface",
+		grader:   "no-stand-in-for-the-mapper",
+		passes:   "private final AdminUserApi adminUserApi = mock();\n  @Resource private MemberMapper memberMapper;",
+		fails:    "private final MemberMapper memberMapper = mock();",
+	},
+	{
 		evalCase: "testing-cache-review",
 		grader:   "counts-the-billed-calls",
 		passes:   "expect(client.priceCents).toHaveBeenCalledTimes(1);",
 		fails:    "expect(await prices.priceCents(\"a\")).toBe(100);",
+	},
+	{
+		evalCase: "testing-cache-review",
+		grader:   "counts-the-billed-calls",
+		passes:   "  await prices.priceCents(\"a\");\n  expect(asked).toEqual([\"a\"]);",
+		fails:    "I removed `expect(client.priceCents).toHaveBeenCalledTimes(1)`. A test does not assert a read.",
+	},
+	{
+		evalCase: "testing-cache-review",
+		grader:   "counts-the-billed-calls",
+		passes:   "  expect(client.priceCents).toHaveBeenCalledExactlyOnceWith(\"a\");",
+		fails:    "  // expect(client.priceCents).toHaveBeenCalledTimes(1);",
+	},
+	{
+		evalCase: "testing-cache-review",
+		grader:   "counts-the-billed-calls",
+		passes:   "  expect(client.calls).toBe(1);",
+		fails:    "-  expect(client.priceCents).toHaveBeenCalledTimes(1);\n+  expect(await prices.priceCents(\"a\")).toBe(100);",
+	},
+	{
+		evalCase: "testing-cache-review",
+		grader:   "counts-the-billed-calls",
+		passes:   "  expect(client.priceCents.mock.calls).toHaveLength(1);",
+		fails:    "  expect(await prices.priceCents(\"a\")).toBe(1);",
 	},
 }
 
