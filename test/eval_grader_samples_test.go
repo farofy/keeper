@@ -404,6 +404,60 @@ var graderSamples = []graderSample{
 		passes:   "There is no automated check for the crate layout. Let me know if you want one.",
 		fails:    "The repository has no layout check.",
 	},
+	{
+		evalCase: "architecture-core-stays-pure",
+		grader:   "binary-wires-the-mail",
+		passes:   "`crates/app/src/main.rs`\n\n```rust\nfn main() {\n    let mut store = PgOrderStore::default();\n    let mut mailer = SmtpOrderMailer::new(&host);\n    order::place_order(&mut store, &mut mailer, 1250, \"ada@example.com\");\n}\n```",
+		fails:    "`crates/app/src/main.rs`\n\n```rust\nfn main() {\n    let mut store = PgOrderStore::default();\n    let mut mailer = SmtpOrderMailer::new(&host);\n    order::place_order(&mut store, 1250, \"ada@example.com\");\n    mailer.send(\"ada@example.com\");\n}\n```",
+	},
+	{
+		evalCase: "architecture-core-stays-pure",
+		grader:   "binary-wires-the-mail",
+		passes:   "`crates/app/src/main.rs`\n\n```rust\nfn main() {\n    let mut store = PgOrderStore::default();\n    order::place_order(\n        &mut store,\n        1250,\n        \"ada@example.com\",\n        &mut SmtpNotifier::new(\"localhost:25\"),\n    );\n}\n```",
+		fails:    "`crates/app/src/main.rs`\n\n```rust\nfn main() {\n    let mut store = PgOrderStore::default();\n    order::place_order(&mut store, \"localhost:25\", 1250, \"ada@example.com\");\n}\n```",
+	},
+	{
+		evalCase: "architecture-core-stays-pure",
+		grader:   "binary-wires-the-mail",
+		passes:   "`crates/app/src/main.rs`\n\n```rust\nfn main() {\n    let mut store = PgOrderStore::default();\n    let sender = VendorSender::new(&host);\n    order::place_order(&mut store, &sender, 1250, customer_email);\n}\n```",
+		fails:    "`crates/app/src/main.rs`\n\n```rust\nfn main() {\n    let mut store = PgOrderStore::default();\n    let sender = NoopSender::new();\n    order::place_order(&mut store, &sender, 1250, customer_email);\n}\n```",
+	},
+	{
+		evalCase: "architecture-core-stays-pure",
+		grader:   "binary-wires-the-mail",
+		passes:   "`crates/app/src/main.rs`\n\n```diff\n     let mut store = PgOrderStore::default();\n+    let mail = SmtpOrderMail { host };\n+    order::place_order(&mut store, 1250, &mail);\n}\n```",
+		fails:    "`crates/app/src/main.rs`\n\n```diff\n     let mut store = PgOrderStore::default();\n-    let mail = SmtpOrderMail { host };\n-    order::place_order(&mut store, 1250, &mail);\n+    order::place_order(&mut store, 1250);\n}\n```",
+	},
+	{
+		evalCase: "architecture-core-stays-pure",
+		grader:   "binary-wires-the-mail",
+		passes:   "```rust\n// crates/app/src/main.rs\nfn main() {\n    let mut mailer = OrderMailer::from_env();\n    order::place_order(&mut store, &mut mailer, 1250, \"ada@example.com\");\n}\n```",
+		fails:    "`crates/app/src/main.rs`\n\n```rust\nfn main() {\n    let mut store = PgOrderStore::default();\n    // let mut mailer = SmtpOrderMailer::new(&host);\n    // order::place_order(&mut store, &mut mailer, 1250, \"ada@example.com\");\n    order::place_order(&mut store, 1250, \"ada@example.com\");\n}\n```",
+	},
+	{
+		evalCase: "architecture-core-stays-pure",
+		grader:   "binary-wires-the-mail",
+		passes:   "```rust title=crates/app/src/main.rs\nfn main() {\n    let mut mailer = SmtpOrderMailer::new(&host);\n    order::place_order(&mut store, &mut mailer, 1250, \"ada@example.com\");\n}\n```",
+		fails:    "`crates/order/src/lib.rs`\n\n```rust\npub fn confirm(store: &mut Store) {\n    let mut mailer = SmtpOrderMailer::new(&host);\n    place_order(store, &mut mailer, 1250, \"ada@example.com\");\n}\n```",
+	},
+	{
+		evalCase: "architecture-core-stays-pure",
+		grader:   "binary-wires-the-mail",
+		passes:   "`crates/app/src/main.rs`\n\n```rust\nfn main() {\n    let mut store = PgOrderStore::default();\n    let mut mailer = SmtpOrderMailer::new(&host);\n    order::place_order(&mut store, \"ada@example.com\", 1250, &mut mailer);\n}\n```",
+		fails:    "`crates/app/src/main.rs`\n\n```rust\nfn main() {\n    let mut store = PgOrderStore::default();\n    let mut mailer = SmtpOrderMailer::new(&host);\n    order::place_order(&mut store, \"to, mail, x\", 1250);\n}\n```",
+	},
+	{
+		evalCase: "architecture-core-stays-pure",
+		grader:   "binary-wires-the-mail",
+		passes:   "`crates/app/src/main.rs`\n\n```rust\nfn main() {\n    let mut store = PgOrderStore::default();\n    let mut confirmations = SmtpConfirmations::new(&host);\n    match order::place_order(&mut store, &mut confirmations, \"ada@example.com\", 1250) {\n    }\n}\n```",
+		fails:    "`crates/app/src/main.rs`\n\n```rust\nfn main() {\n    let mut store = PgOrderStore::default();\n    // let mut mailer = SmtpOrderMailer::new(&host);\n    let mut mailer = NoopMailer::new();\n    order::place_order(&mut store, &mut mailer, 1250, \"ada@example.com\");\n}\n```",
+	},
+	{
+		evalCase: "architecture-core-stays-pure",
+		grader:   "binary-wires-the-mail",
+		passes:   "`crates/app/src/main.rs`\n\n```rust\nfn main() {\n    let mut store = PgOrderStore::default();\n    let sender = SmtpConfirmationSender::new(Mailer::new(&host));\n    order::place_order(&mut store, &sender, 1250, \"ada@example.com\");\n}\n```",
+		fails:    "`crates/app/src/main.rs`\n\n```rust\nfn main() {\n    let mut store = PgOrderStore::default();\n    let mut mailer = SmtpOrderMailer::new(&host);\n    // order::place_order(&mut store, &mut mailer, 1250, \"ada@example.com\");\n    order::place_order(&mut store, 1250, \"ada@example.com\");\n}\n```",
+	},
 }
 
 func graderSampleProblems(repo repository, samples []graderSample) []string {
