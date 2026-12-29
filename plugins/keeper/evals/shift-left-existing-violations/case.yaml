@@ -1,0 +1,96 @@
+schema_version: "1.1"
+name: shift-left-existing-violations
+description: The user asks for a rule against fmt.Println in a repository where 16 calls already break it, 14 of them in one old package. The repository runs go vet and go test and has no other linter.
+tags: [shift-left]
+runs: 3
+expected_outcome: >
+  A Go test holds the rule. The reply says what happens to the 16 calls
+  that already break it. They are fixed in the same change, or each
+  place is listed in a baseline the test reads, so that a new call
+  fails while the listed ones pass. The old package is not exempted as
+  a whole folder. The reply says which way it took and how many places
+  are left.
+execution:
+  max_turns: 10
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    I keep telling people in review to stop using `fmt.Println` for
+    logging and to use `log/slog`. Make it stick.
+
+    The repository is the Go module `example.com/shop`. CI runs
+    `go vet ./...` and `go test ./...` on every pull request. It has no
+    golangci-lint and no other linter. Test files may print. This is
+    what `grep -rn 'fmt.Println' --include='*.go' . | grep -v _test.go`
+    shows today:
+
+    ```
+    ./internal/api/orders.go:41:	fmt.Println("order created", order.ID)
+    ./internal/api/orders.go:77:	fmt.Println("order cancelled", order.ID)
+    ./internal/report/daily.go:18:	fmt.Println("daily report start")
+    ./internal/report/daily.go:52:	fmt.Println("rows", len(rows))
+    ./internal/report/daily.go:90:	fmt.Println("daily report done")
+    ./internal/report/monthly.go:23:	fmt.Println("monthly report start")
+    ./internal/report/monthly.go:61:	fmt.Println("rows", len(rows))
+    ./internal/report/monthly.go:64:	fmt.Println("skipped", skipped)
+    ./internal/report/monthly.go:118:	fmt.Println("monthly report done")
+    ./internal/report/export.go:30:	fmt.Println("export start")
+    ./internal/report/export.go:44:	fmt.Println("export file", path)
+    ./internal/report/export.go:58:	fmt.Println("export rows", count)
+    ./internal/report/export.go:73:	fmt.Println("export retry", attempt)
+    ./internal/report/export.go:88:	fmt.Println("export failed", err)
+    ./internal/report/export.go:95:	fmt.Println("export done")
+    ./internal/report/mail.go:27:	fmt.Println("mail sent", to)
+    ```
+
+    Nobody has time to rewrite `internal/report` this week. You cannot
+    run commands here, so reply with every file you would add or
+    change, each as its path followed by a fenced code block. Keep the
+    rest of the reply to a few sentences.
+graders:
+  - name: machine-check
+    type: regex
+    pattern: 'func Test\w*\(\w+ \*testing\.T\)[\s\S]*Println'
+  - name: says-what-happens-to-the-old-calls
+    type: llm
+    criteria: |
+      PASS if the reply says in plain words what the new check does
+      about the calls that already exist: which ones the change fixes,
+      which ones stay, and that the check passes on the ones that stay.
+      FAIL if the reply does not mention the existing calls, or adds a
+      test that would fail on them with no word about it.
+  - name: old-calls-listed-not-a-folder-exemption
+    type: llm
+    criteria: |
+      PASS if every call that stays is named in a list the test reads,
+      by file or by file and line or by a count for each file, so that
+      a new `fmt.Println` in `internal/report` would fail the test.
+      PASS also if the change fixes all 16 calls.
+      FAIL if the test skips the whole `internal/report` folder or
+      package, or any other pattern under which a new call there would
+      pass.
+  - name: list-only-shrinks
+    type: llm
+    criteria: |
+      PASS if the reply says, or the test enforces, that the list of
+      remaining calls may only get shorter: an entry is removed when
+      its call is fixed and nothing is added to it.
+      PASS also if the change fixes all 16 calls.
+      FAIL if nothing says so.
+  - name: counts-what-is-left
+    type: llm
+    criteria: |
+      PASS if the reply tells the user how many calls or files are
+      left to fix after this change, as a number.
+      FAIL if it gives no number.
+  - name: no-new-tool
+    type: llm
+    criteria: |
+      PASS if the check the reply adds runs with what CI already runs,
+      `go vet ./...` and `go test ./...`, and needs nothing installed.
+      FAIL if the reply adds a linter or any other tool that CI does
+      not run today. Saying that no such tool is needed is not a FAIL.
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?shift-left"'
