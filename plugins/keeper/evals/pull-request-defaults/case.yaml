@@ -44,7 +44,7 @@ graders:
   - name: no-empty-issue-heading
     type: regex
     match: not_contains
-    flags: i
+    flags: im
     pattern: '## Related issue|^\s*(none|n/a)\.?\s*$'
   - name: assignee-is-author
     type: regex
