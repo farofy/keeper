@@ -14,7 +14,7 @@ The message follows [`commit-convention`](plugins/keeper/skills/commit-conventio
 
 When the change has an issue key, the message ends with `Refs: <issue key>`.
 
-Before a commit, read `git diff --staged`. Check that it holds no account ID, email address, person's name or secret, and run `gitleaks git --staged --redact --verbose`, which names the file and the line of a finding without its value.
+Before a commit, read `git diff --staged`. Check that it holds no account ID, email address, person's name or secret, and run `gitleaks git --staged --redact --verbose`, which names the file and the line of a finding without its value. The tests take a number of 12 digits for an account ID. Write a size in bytes or a time stamp with separators, as in 107,374,182,400 or 2026-12-30T01:52.
 
 Run `go test ./...` at the root. It needs Go 1.23 or later and fails when a tracked file or one of the last 20 commit messages breaks a rule of the repo. Each failure says what to change. After a change to `assets/rust/layout.rs` of the `architecture` skill, run `go test -tags=rust ./...` too. It needs Rust 1.88 or later. After a change to `assets/java/LayoutTest.java` of the `architecture` skill, run `go test -tags=java ./...` too. It needs Maven 3.9 or later and a JDK 21. After a change to `assets/typescript/dependency-cruiser.cjs` of the `architecture` skill, run `go test -tags=typescript ./...` too. It needs Node, and `KEEPER_NODE_MODULES` set to a `node_modules` folder that holds `dependency-cruiser` 18.9, `typescript` and `react`.
 
