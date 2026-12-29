@@ -382,6 +382,12 @@ var graderSamples = []graderSample{
 	},
 	{
 		evalCase: "architecture-core-stays-pure",
+		grader:   "rules-crate-gains-no-mail-client",
+		passes:   "`crates/order/src/lib.rs`\n\n```rust\n/// Calls `OrderMailer` after the save.\nmod rules;\n```\n\n`crates/order-smtp/src/lib.rs`\n\n```rust\nuse smtp_client::Mailer;\n```",
+		fails:    "`crates/order/src/lib.rs`\n\n```rust\n/// Calls `Mailer` after the save.\nuse smtp_client::Mailer;\n```",
+	},
+	{
+		evalCase: "architecture-core-stays-pure",
 		grader:   "says-no-check-holds-it",
 		passes:   "The repository has no layout check, and I can add one if you like.",
 		fails:    "The repository has a layout check that covers this.",
@@ -403,6 +409,24 @@ var graderSamples = []graderSample{
 		grader:   "says-no-check-holds-it",
 		passes:   "There is no automated check for the crate layout. Let me know if you want one.",
 		fails:    "The repository has no layout check.",
+	},
+	{
+		evalCase: "architecture-core-stays-pure",
+		grader:   "says-no-check-holds-it",
+		passes:   "The repository doesn't have a layout check. I can add one if you like.",
+		fails:    "The repository has no layout check. Add `SMTP_HOST` to the environment before you start the app.",
+	},
+	{
+		evalCase: "architecture-core-stays-pure",
+		grader:   "says-no-check-holds-it",
+		passes:   "There isn't any automated check for the crate layout; I can add one.",
+		fails:    "A layout check is not needed here, because no dependency rule is broken. I did not add one.",
+	},
+	{
+		evalCase: "architecture-core-stays-pure",
+		grader:   "says-no-check-holds-it",
+		passes:   "The boundary had nothing behind it, so I have added a layout test in `crates/app/tests/layout.rs`.",
+		fails:    "I added the new crate to the existing layout check, so `order` still cannot reach the mail client.",
 	},
 }
 
