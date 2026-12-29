@@ -46,7 +46,8 @@ func goLayoutSample(under string) map[string]string {
 
 		under + "internal/order/domain/order.go":                 goFile("domain", "errors", inShop(under, "internal/shared/money")),
 		under + "internal/order/application/place_order.go":      goFile("application", "context", "net/mail", "net/netip", "net/url", inShop(under, "internal/order/domain"), inShop(under, "internal/shared/money")),
-		under + "internal/order/adapter/postgres/order_store.go": goFile("postgres", "database/sql", "github.com/example/driver", inShop(under, "internal/catalog"), inShop(under, "internal/order/application"), inShop(under, "internal/order/domain"), inShop(under, "pkg/clock")),
+		under + "internal/order/adapter/postgres/order_store.go": goFile("postgres", "database/sql", "github.com/example/driver", inShop(under, "internal/catalog"), inShop(under, "internal/order/application"), inShop(under, "internal/order/domain"), inShop(under, "internal/order/rows"), inShop(under, "pkg/clock")),
+		under + "internal/order/rows/rows.go":                    goFile("rows", "database/sql"),
 
 		under + "internal/billing/domain/invoice.go":           goFile("domain", inShop(under, "internal/shared/money")),
 		under + "internal/billing/application/send_invoice.go": goFile("application", inShop(under, "internal/billing/domain")),
@@ -168,6 +169,27 @@ func TestGoLayoutCheck(t *testing.T) {
 			says:  "application imports its own adapter",
 		},
 		{
+			name:  "application imports a package of its own feature outside the core",
+			files: map[string]string{"internal/order/application/rows.go": goFile("application", inShop("", "internal/order/rows"))},
+			edge:  "internal/order/application -> internal/order/rows: ",
+			says:  "application imports internal/order/rows, a package of its own feature outside domain and application",
+		},
+		{
+			name: "application imports the root package of its own feature",
+			files: map[string]string{
+				"internal/order/order.go":             goFile("order", "database/sql"),
+				"internal/order/application/order.go": goFile("application", inShop("", "internal/order")),
+			},
+			edge: "internal/order/application -> internal/order: ",
+			says: "application imports internal/order, a package of its own feature outside domain and application",
+		},
+		{
+			name:  "domain imports a package of its own feature outside the core",
+			files: map[string]string{"internal/order/domain/rows.go": goFile("domain", inShop("", "internal/order/rows"))},
+			edge:  "internal/order/domain -> internal/order/rows: ",
+			says:  "domain imports internal/order/rows, a package of its own feature outside domain and application",
+		},
+		{
 			name:  "domain imports a module",
 			files: map[string]string{"internal/order/domain/rows.go": goFile("domain", "github.com/example/driver")},
 			edge:  "internal/order/domain -> github.com/example/driver: ",
@@ -198,13 +220,10 @@ func TestGoLayoutCheck(t *testing.T) {
 			says:  "shared imports a feature",
 		},
 		{
-			name: "two features import each other in a circle",
-			files: map[string]string{
-				"internal/catalog/invoices.go":              goFile("catalog", inShop("", "internal/billing/application")),
-				"internal/billing/adapter/prices/prices.go": goFile("prices", inShop("", "internal/catalog")),
-			},
-			edge: "internal/billing -> internal/catalog -> internal/billing: ",
-			says: "these features import each other in a circle",
+			name:  "two features import each other in a circle",
+			files: map[string]string{"internal/order/adapter/invoices/invoice.go": goFile("invoices", inShop("", "internal/billing/application"))},
+			edge:  "internal/billing -> internal/order -> internal/billing: ",
+			says:  "these features import each other in a circle",
 		},
 		{
 			name:  "shared imports a module",
@@ -253,6 +272,97 @@ func TestGoLayoutCheck(t *testing.T) {
 			files: map[string]string{"internal/archtest/baseline.txt": "internal/order/application -> database/sql\n"},
 			edge:  "internal/order/application -> database/sql ",
 			says:  "no longer breaks the layout",
+		},
+		{
+			name:  "the module line carries a comment",
+			files: map[string]string{"go.mod": "module " + goLayoutModule + " // the shop\n\ngo 1.23\n"},
+		},
+		{
+			name:  "the module line uses a tab",
+			files: map[string]string{"go.mod": "module\t" + goLayoutModule + "\n\ngo 1.23\n"},
+		},
+		{
+			name: "a break is found under a module line with a comment",
+			files: map[string]string{
+				"go.mod": "module " + goLayoutModule + " // the shop\n\ngo 1.23\n",
+				"internal/order/adapter/postgres/rows.go": goFile("postgres", inShop("", "internal/catalog/rows")),
+			},
+			edge: "internal/order/adapter/postgres -> internal/catalog/rows: ",
+			says: "a feature reaches behind the surface of another feature",
+		},
+		{
+			name:  "the module line is a block",
+			files: map[string]string{"go.mod": "module (\n\t" + goLayoutModule + "\n)\n\ngo 1.23\n"},
+			says:  "has no line of the form module <path>",
+		},
+		{
+			name:  "a feature with layers sits in a group folder",
+			files: map[string]string{"internal/sales/quote/domain/quote.go": goFile("domain", "database/sql")},
+			edge:  "internal/sales/quote/domain: ",
+			says:  "the test holds the layers of a feature at internal/<feature> alone",
+		},
+		{
+			name: "a flat feature has a package named domain two folders down",
+			files: map[string]string{
+				"internal/hosting/hosting.go":        goFile("hosting", inShop("", "internal/hosting/store/domain")),
+				"internal/hosting/store/domain/d.go": goFile("domain", "database/sql"),
+			},
+		},
+		{
+			name:  "a package named usecase beside domain",
+			files: map[string]string{"internal/order/usecase/place.go": goFile("usecase", "database/sql", inShop("", "internal/order/domain"))},
+			edge:  "internal/order/usecase: ",
+			says:  "Rename the package to application",
+		},
+		{
+			name: "a package named service in a flat feature, and a feature with domain and an adapter alone",
+			files: map[string]string{
+				"internal/catalog/service/lookup.go":       goFile("service", "database/sql"),
+				"internal/stock/domain/item.go":            goFile("domain"),
+				"internal/stock/adapter/postgres/items.go": goFile("postgres", "database/sql", inShop("", "internal/stock/domain")),
+			},
+		},
+		{
+			name: "a new circle beside a listed circle",
+			files: map[string]string{
+				"internal/catalog/invoices.go":                   goFile("catalog", inShop("", "internal/billing/application")),
+				"internal/billing/adapter/prices/prices.go":      goFile("prices", inShop("", "internal/catalog")),
+				"internal/order/adapter/invoices/invoice.go":     goFile("invoices", inShop("", "internal/billing/application")),
+				"internal/order/adapter/postgres/order_store.go": goFile("postgres", "database/sql", inShop("", "internal/order/application")),
+				"internal/archtest/baseline.txt":                 "internal/billing -> internal/catalog -> internal/billing\n",
+			},
+			edge: "internal/billing -> internal/order -> internal/billing: ",
+			says: "these features import each other in a circle",
+		},
+		{
+			name:  "a circle of three features is one line",
+			files: map[string]string{"internal/catalog/invoices.go": goFile("catalog", inShop("", "internal/billing/application"))},
+			edge:  "internal/billing -> internal/order -> internal/catalog -> internal/billing: ",
+			says:  "these features import each other in a circle",
+		},
+		{
+			name:  "a file that go generate runs is not read",
+			files: map[string]string{"internal/order/domain/gen.go": "//go:build ignore\n\npackage main\n\nimport \"os\"\n"},
+		},
+		{
+			name:  "a file for one system is read",
+			files: map[string]string{"internal/order/domain/files_linux.go": "//go:build linux\n\npackage domain\n\nimport \"os\"\n"},
+			edge:  "internal/order/domain -> os: ",
+			says:  "domain imports os, which does IO",
+		},
+		{
+			name: "files and folders that Go ignores are not read",
+			files: map[string]string{
+				"internal/order/domain/_draft.go":   goFile("domain", "os"),
+				"internal/order/domain/.hidden.go":  goFile("domain", "os"),
+				"internal/order/domain/_old/old.go": goFile("old", "os"),
+			},
+		},
+		{
+			name:  "domain imports C",
+			files: map[string]string{"internal/order/domain/native.go": goFile("domain", "C")},
+			edge:  "internal/order/domain -> C: ",
+			says:  "domain imports C, which does IO",
 		},
 		{
 			name:   "the test sits outside the folder of the features",

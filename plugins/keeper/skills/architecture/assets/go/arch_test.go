@@ -1,6 +1,8 @@
 package archtest
 
 import (
+	"go/ast"
+	"go/build/constraint"
 	"go/parser"
 	"go/token"
 	"io/fs"
@@ -15,9 +17,11 @@ import (
 
 var coreAllows = []string{}
 
-var coreBans = []string{"database/sql", "io/ioutil", "log/syslog", "net", "os", "plugin", "syscall"}
+var coreBans = []string{"C", "database/sql", "io/ioutil", "log/syslog", "net", "os", "plugin", "syscall"}
 
 var coreBanExceptions = []string{"net/mail", "net/netip", "net/url"}
+
+var unheldNames = []string{"app", "service", "services", "usecase", "usecases"}
 
 const (
 	outside = iota
@@ -36,6 +40,10 @@ func TestDependenciesPointInward(t *testing.T) {
 	features := filepath.Join(root, "internal")
 	layered := map[string]bool{}
 	checked := map[string]bool{}
+	surface := map[string]bool{}
+	unheld := map[string]string{}
+	below := map[string]string{}
+	found := map[string]string{}
 	var edges []edge
 	err := filepath.WalkDir(features, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
@@ -44,18 +52,32 @@ func TestDependenciesPointInward(t *testing.T) {
 			}
 			return err
 		}
-		if d.IsDir() && path != features && (strings.HasPrefix(d.Name(), ".") || d.Name() == "vendor" || d.Name() == "testdata") {
+		unread := strings.HasPrefix(d.Name(), ".") || strings.HasPrefix(d.Name(), "_")
+		if d.IsDir() && path != features && (unread || d.Name() == "vendor" || d.Name() == "testdata") {
 			return filepath.SkipDir
 		}
-		if d.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
+		if d.IsDir() || unread || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
 			return nil
 		}
-		file, err := parser.ParseFile(token.NewFileSet(), path, nil, parser.ImportsOnly)
+		file, err := parser.ParseFile(token.NewFileSet(), path, nil, parser.ImportsOnly|parser.ParseComments)
 		if err != nil {
 			return err
 		}
+		if onlyForGoRun(file) {
+			return nil
+		}
 		rel, _ := filepath.Rel(root, filepath.Dir(path))
 		from := filepath.ToSlash(rel)
+		parts := strings.Split(from, "/")
+		if len(parts) == 2 {
+			surface[parts[1]] = true
+		}
+		if len(parts) > 2 && slices.Contains(unheldNames, parts[2]) {
+			unheld[strings.Join(parts[:3], "/")] = parts[1]
+		}
+		if len(parts) > 3 && parts[2] != "domain" && slices.Contains(parts[3:], "domain") {
+			below[from] = parts[1]
+		}
 		if feature, part, ok := place(from); ok && feature != "shared" {
 			checked[feature] = true
 			if part == "domain" {
@@ -81,7 +103,16 @@ func TestDependenciesPointInward(t *testing.T) {
 	if len(checked) == 0 {
 		t.Fatalf("no feature under %s, so the test checked nothing. Copy the test to internal/archtest beside the features, as in internal/order", features)
 	}
-	found := map[string]string{}
+	for from, group := range below {
+		if parts := strings.Split(from, "/"); !surface[group] {
+			found[from] = "this domain package lies below internal/" + group + ", which the test reads as one feature, and the test holds the layers of a feature at internal/<feature> alone. Move the feature to internal/" + parts[slices.Index(parts, "domain")-1]
+		}
+	}
+	for from, feature := range unheld {
+		if layered[feature] {
+			found[from] = "this package lies beside domain under a name the test does not hold, so nothing checks its imports. Rename the package to application, or move it under adapter"
+		}
+	}
 	for _, e := range edges {
 		if why := breaks(e, layered); why != "" {
 			found[e.from+" -> "+e.to] = why
@@ -145,6 +176,8 @@ func breaks(e edge, layered map[string]bool) string {
 		return ""
 	case ff == "shared":
 		return "shared imports a feature. Move the code into the feature, or pass what shared needs as an argument"
+	case tf == ff && core && (tp == "inner" || tp == "root"):
+		return fp + " imports " + e.to + ", a package of its own feature outside domain and application. Move the code into domain or application if it does no IO, or declare an interface in application and implement it in an adapter"
 	case tf == ff && layered[ff] && fp == "domain" && tp != "domain":
 		return "domain imports its own " + tp + ". Move the type into domain, or let application call domain"
 	case tf == ff && layered[ff] && fp == "application" && tp == "adapter":
@@ -170,32 +203,59 @@ func circles(edges []edge) []string {
 			deps[ff] = append(deps[ff], tf)
 		}
 	}
-	var found []string
-	for start := range deps {
-		sort.Strings(deps[start])
+	for from := range deps {
+		sort.Strings(deps[from])
 	}
-	for start := range deps {
-		if path := wayBack(start, start, deps, map[string]bool{}); path != nil {
-			found = append(found, "internal/"+strings.Join(append(path, start), " -> internal/"))
+	var found []string
+	for from, tos := range deps {
+		for _, to := range tos {
+			circle := shortestWay(to, from, deps)
+			if circle == nil {
+				continue
+			}
+			first := slices.Index(circle, slices.Min(circle))
+			circle = append(circle[first:], circle[:first]...)
+			line := "internal/" + strings.Join(append(circle, circle[0]), " -> internal/")
+			if !slices.Contains(found, line) {
+				found = append(found, line)
+			}
 		}
 	}
 	return found
 }
 
-func wayBack(start, at string, deps map[string][]string, seen map[string]bool) []string {
-	for _, to := range deps[at] {
-		if to == start {
-			return []string{at}
+func shortestWay(from, to string, deps map[string][]string) []string {
+	before := map[string]string{from: ""}
+	for queue := []string{from}; len(queue) > 0; queue = queue[1:] {
+		at := queue[0]
+		if at == to {
+			var way []string
+			for ; at != ""; at = before[at] {
+				way = append([]string{at}, way...)
+			}
+			return way
 		}
-		if to < start || seen[to] {
-			continue
-		}
-		seen[to] = true
-		if rest := wayBack(start, to, deps, seen); rest != nil {
-			return append([]string{at}, rest...)
+		for _, next := range deps[at] {
+			if _, seen := before[next]; !seen {
+				before[next] = at
+				queue = append(queue, next)
+			}
 		}
 	}
 	return nil
+}
+
+func onlyForGoRun(file *ast.File) bool {
+	for _, group := range file.Comments {
+		for _, comment := range group.List {
+			if comment.Pos() < file.Package && constraint.IsGoBuild(comment.Text) {
+				expr, err := constraint.Parse(comment.Text)
+				tag, ok := expr.(*constraint.TagExpr)
+				return err == nil && ok && tag.Tag == "ignore"
+			}
+		}
+	}
+	return false
 }
 
 func allowed(path string) bool {
@@ -257,11 +317,12 @@ func module(t *testing.T, dir string) (root, path string) {
 		data, err := os.ReadFile(filepath.Join(dir, "go.mod"))
 		if err == nil {
 			for _, line := range strings.Split(string(data), "\n") {
-				if rest, ok := strings.CutPrefix(strings.TrimSpace(line), "module "); ok {
-					return dir, strings.Trim(strings.TrimSpace(rest), `"`)
+				code, _, _ := strings.Cut(line, "//")
+				if fields := strings.Fields(code); len(fields) == 2 && fields[0] == "module" && fields[1] != "(" {
+					return dir, strings.Trim(fields[1], "\"`")
 				}
 			}
-			t.Fatalf("%s/go.mod has no module line, add one", dir)
+			t.Fatalf("%s/go.mod has no line of the form module <path>, write the module path on one line", dir)
 		}
 		parent := filepath.Dir(dir)
 		if parent == dir {
