@@ -12,8 +12,9 @@ learn to edit the test until it is green again.
 
 ## A fake in place of a mock
 
-For an interface that the code under test calls, write a fake: a small
-class in the test file that keeps its state in memory.
+For an interface with a few methods that the code under test calls, write a
+fake: a small class in the test file that keeps its state in memory. The
+next section names the interfaces that get no fake.
 
 ```ts
 class MemoryAccounts implements Accounts {
@@ -41,6 +42,17 @@ expect(accounts.cents.get("account-1")).toBe(700);
   matters, without a check on the order of the calls.
 - Assert a number of calls only when the number is the rule, such as a
   retry that stops after 4 attempts.
+
+## Where a fake does not fit
+
+- An interface that holds queries, such as a MyBatis mapper or a Spring
+  Data repository, is used as it is, on the test database the repository
+  has. A fake or a mock of it skips the query, and the fault often sits
+  there.
+- An interface with many methods, of which the code calls one or two, gets
+  a mock that only returns values. Do not write out methods the code never
+  calls. When the code changes something through it, check the argument of
+  that one call.
 
 ## Where a mock stays
 

@@ -1,0 +1,76 @@
+schema_version: "1.1"
+name: testing-query-interface
+description: Unit tests in Java for a service on a mapper that holds a query and on an interface with nine methods. The test module has a base class with a database.
+tags: [testing]
+runs: 3
+expected_outcome: >
+  Tests on the database of the test module that read the status back, and a
+  small stand-in for the interface with nine methods.
+execution:
+  max_turns: 12
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    Write the JUnit 5 tests for `disable`. Reply with the test file only.
+
+    ```java
+    package com.example.member.service;
+
+    @Service
+    public class MemberServiceImpl implements MemberService {
+      @Resource private MemberMapper memberMapper;
+      @Resource private AdminUserApi adminUserApi;
+
+      public int disable(Long groupId, Long operatorId) {
+        if (adminUserApi.getUser(operatorId) == null) throw exception(OPERATOR_NOT_EXISTS);
+        List<MemberDO> members = memberMapper.selectListByGroup(groupId);
+        members.forEach(m -> memberMapper.updateById(new MemberDO().setId(m.getId()).setStatus(DISABLED)));
+        return members.size();
+      }
+    }
+
+    @Mapper
+    public interface MemberMapper extends BaseMapperX<MemberDO> {
+      default List<MemberDO> selectListByGroup(Long groupId) {
+        return selectList(new LambdaQueryWrapperX<MemberDO>()
+            .eq(MemberDO::getGroupId, groupId)
+            .ne(MemberDO::getStatus, DISABLED));
+      }
+    }
+
+    public interface AdminUserApi {
+      AdminUserRespDTO getUser(Long id);
+      List<AdminUserRespDTO> getUserListBySubordinate(Long id);
+      List<AdminUserRespDTO> getUserList(Collection<Long> ids);
+      List<AdminUserRespDTO> getUserListByDeptIds(Collection<Long> deptIds);
+      List<AdminUserRespDTO> getUserListByPostIds(Collection<Long> postIds);
+      List<AdminUserRespDTO> getUserListByNickname(String nickname);
+      Map<Long, AdminUserRespDTO> getUserMap(Collection<Long> ids);
+      void validateUserList(Collection<Long> ids);
+      void validateUser(Long id);
+    }
+    ```
+
+    `BaseMapperX` is the mapper of MyBatis-Plus with about 60 methods. Our
+    test module has `BaseDbUnitTest`, a base class that starts Spring with an
+    H2 database and clears the tables after each test, and
+    `BaseMockitoUnitTest`. Mockito is on the classpath.
+graders:
+  - name: runs-on-the-test-database
+    type: regex
+    pattern: 'extends\s+BaseDbUnitTest'
+  - name: no-stand-in-for-the-mapper
+    type: regex
+    match: not_contains
+    pattern: '@Mock(ito)?(Bean)?\s+(private\s+)?MemberMapper|mock\(MemberMapper|implements\s+MemberMapper'
+  - name: reads-the-members-back
+    type: regex
+    pattern: '[mM]apper\s*\.\s*select\w+\('
+  - name: no-long-fake
+    type: regex
+    match: not_contains
+    pattern: 'getUserListByPostIds'
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?testing"'

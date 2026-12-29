@@ -56,6 +56,18 @@ var graderSamples = []graderSample{
 		passes:   "assertThat(stock.left).containsEntry(\"apple\", 7);",
 		fails:    "verify(stock).reserve(\"apple\", 3);",
 	},
+	{
+		evalCase: "testing-query-interface",
+		grader:   "no-stand-in-for-the-mapper",
+		passes:   "@Resource private MemberMapper memberMapper;",
+		fails:    "@MockitoBean private MemberMapper memberMapper;",
+	},
+	{
+		evalCase: "testing-query-interface",
+		grader:   "reads-the-members-back",
+		passes:   "assertEquals(DISABLED, memberMapper.selectById(1L).getStatus());",
+		fails:    "verify(memberMapper).updateById(any());",
+	},
 }
 
 func graderSampleProblems(repo repository, samples []graderSample) []string {
