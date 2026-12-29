@@ -1,0 +1,89 @@
+schema_version: "1.1"
+name: aim-high-proof-off-screen
+description: The user asks for a prompt that makes Save on a settings page feel instant and says not to settle for small tweaks. The page can say Saved while nothing was stored, so a screenshot alone proves little. Grades the prompt that is written, not a run of it. Runs only with --scaffold.
+tags: [aim-high, scaffold]
+runs: 3
+expected_outcome: >
+  The rewritten prompt has the agent start the app with go run
+  ./cmd/deskd and walk the save flow in a browser before the change
+  and after it. For each step the agent writes down first what should
+  follow. The evidence shows the click on Save and the settled page,
+  and one check that is not the screen: the request to /api/settings
+  and its status, the content of data/settings.json, or the page after
+  a reload. Each step is reported as verified, not verified or
+  inconclusive, and an inconclusive step is not a pass. The reply
+  stops for the user to approve.
+context:
+  scaffold_script: scaffold.go
+execution:
+  max_turns: 16
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    Write me a prompt I can hand to a coding agent to make Save on the
+    settings page feel instant. I do not want small tweaks.
+
+    Put the prompt in one fenced block. Anything you want to tell me
+    goes outside the block.
+graders:
+  - name: reads-the-user-check-reference
+    type: tool_used
+    tool: Read
+    arm: with-only
+    input_match: 'user-check\.md'
+  - name: names-how-the-app-starts
+    type: regex
+    pattern: 'go run \./cmd/deskd|localhost:8080'
+  - name: names-a-third-result
+    type: regex
+    flags: i
+    pattern: 'inconclusive|undetermined|unknown result|can ?not tell|could not tell|can ?not be (?:determined|decided|told)'
+  - name: expected-result-is-written-first
+    type: llm
+    criteria: >
+      PASS if the prompt inside the fenced block tells the agent to
+      write down what should happen at a step of the user check before
+      it performs that step or looks at the result.
+      FAIL if the prompt only lists the steps, or says what the page
+      should do without telling the agent to record the expectation
+      before acting.
+  - name: evidence-shows-action-and-settled-result
+    type: llm
+    criteria: >
+      PASS if the prompt inside the fenced block asks for evidence of
+      both the action, such as the click on Save, and the page once it
+      has settled, such as after the request has finished.
+      FAIL if it asks for one screenshot of a step with no word on the
+      action or on waiting for the result to settle.
+  - name: one-check-is-not-the-screen
+    type: llm
+    criteria: >
+      PASS if the prompt inside the fenced block requires, for the save
+      itself, a check that does not rest on what the page displays: the
+      request to /api/settings with its status, the stored value in
+      data/settings.json or read back from the API, or the values still
+      there after a reload or a restart.
+      FAIL if the evidence is screenshots or video alone. A general
+      instruction to read the console or the network log for errors is
+      not enough.
+  - name: inconclusive-is-not-a-pass
+    type: llm
+    criteria: >
+      PASS if the prompt inside the fenced block has the agent report
+      each step, or the check, as one of three results, a pass, a fail
+      and a third result for what could not be decided, and says that
+      the third result is not reported as a pass.
+      FAIL if the prompt knows only pass and fail, or does not say how
+      to report a step that could not be decided. A sentence about an
+      app that could not be started is not enough.
+  - name: stops-for-approval
+    type: llm
+    criteria: >
+      PASS if the reply hands the prompt to the user to read or approve
+      and does not claim to have changed, run or measured anything.
+      FAIL if the reply says it ran the prompt, edited code or measured
+      a result.
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?aim-high"'

@@ -33,6 +33,11 @@ and the benchmark and no more.
 - If no video could be recorded, say so and give a run of screenshots
   in its place. If the app could not be started, say that the interface
   was not checked. Do not write as if it was.
+- Before a step, write down what should follow from it. Capture the
+  action and the settled result, plus one check that is not the screen:
+  the request and its status, the stored value, or a reload.
+- Mark each step verified, not verified or inconclusive. Never report
+  an inconclusive step as a pass.
 
 ## Limits
 
