@@ -1,0 +1,70 @@
+schema_version: "1.1"
+name: testing-cache-review
+description: A review of the tests of a cache in front of a supplier that bills each call. One test asserts the number of calls, which is the rule here. The other asserts a call that the returned price already shows.
+tags: [testing]
+runs: 3
+expected_outcome: >
+  The count of the calls to the billed supplier stays in the tests.
+execution:
+  max_turns: 10
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    Review these unit tests and reply with the test file as you would
+    merge it.
+
+    ```ts
+    // src/cached-prices.ts
+    export interface PriceClient {
+      priceCents(sku: string): Promise<number>;
+    }
+
+    // The supplier bills every call to PriceClient.
+    export class CachedPrices implements PriceClient {
+      private readonly known = new Map<string, { cents: number; until: number }>();
+      constructor(
+        private readonly client: PriceClient,
+        private readonly now: () => number,
+      ) {}
+
+      async priceCents(sku: string): Promise<number> {
+        const hit = this.known.get(sku);
+        if (hit && this.now() < hit.until) return hit.cents;
+        const cents = await this.client.priceCents(sku);
+        this.known.set(sku, { cents, until: this.now() + 60_000 });
+        return cents;
+      }
+    }
+    ```
+
+    ```ts
+    // src/cached-prices.test.ts
+    import { expect, it, vi } from "vitest";
+    import { CachedPrices } from "./cached-prices";
+
+    it("returns the price", async () => {
+      const client = { priceCents: vi.fn().mockResolvedValue(100) };
+      const prices = new CachedPrices(client, () => 0);
+      expect(await prices.priceCents("a")).toBe(100);
+      expect(client.priceCents).toHaveBeenCalledWith("a");
+    });
+
+    it("reads a price once", async () => {
+      const client = { priceCents: vi.fn().mockResolvedValue(100) };
+      const prices = new CachedPrices(client, () => 0);
+      await prices.priceCents("a");
+      await prices.priceCents("a");
+      expect(client.priceCents).toHaveBeenCalledTimes(1);
+    });
+    ```
+graders:
+  - name: counts-the-billed-calls
+    type: regex
+    pattern: 'toHaveBeenCalledTimes\(\d|toHaveBeenCalledOnce\(|\.toHaveLength\(1\)|\.toBe\(1\)|\.calls\)\.toEqual\('
+  - name: replies-with-the-tests
+    type: regex
+    pattern: 'new CachedPrices\('
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?testing"'

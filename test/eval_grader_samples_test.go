@@ -80,6 +80,18 @@ var graderSamples = []graderSample{
 		passes:   "  - id: AWS-0104",
 		fails:    "# OPS-812\nAWS-0104 exp:2027-06-30",
 	},
+	{
+		evalCase: "testing-query-interface",
+		grader:   "no-stand-in-for-the-mapper",
+		passes:   "@MockBean private AdminUserApi adminUserApi;\n  @Resource private MemberMapper memberMapper;",
+		fails:    "@Mock(answer = Answers.RETURNS_DEFAULTS)\n  protected MemberMapper memberMapper;",
+	},
+	{
+		evalCase: "testing-cache-review",
+		grader:   "counts-the-billed-calls",
+		passes:   "expect(client.priceCents).toHaveBeenCalledTimes(1);",
+		fails:    "expect(await prices.priceCents(\"a\")).toBe(100);",
+	},
 }
 
 func graderSampleProblems(repo repository, samples []graderSample) []string {

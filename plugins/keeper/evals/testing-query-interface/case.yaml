@@ -61,7 +61,7 @@ graders:
   - name: no-stand-in-for-the-mapper
     type: regex
     match: not_contains
-    pattern: '@Mock(ito)?(Bean)?\s+(private\s+)?MemberMapper|mock\(MemberMapper|implements\s+MemberMapper'
+    pattern: '@Mock\w*(\([^)]*\))?\s+((private|protected|public|final)\s+)*MemberMapper|mock\(\s*MemberMapper|implements\s+MemberMapper'
   - name: reads-the-members-back
     type: regex
     pattern: '[mM]apper\s*\.\s*select\w+\('
