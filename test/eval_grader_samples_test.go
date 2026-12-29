@@ -159,6 +159,12 @@ var graderSamples = []graderSample{
 		fails:    "  expect(await prices.priceCents(\"a\")).toBe(1);",
 	},
 	{
+		evalCase: "testing-cache-review",
+		grader:   "counts-the-billed-calls",
+		passes:   "  expect(vi.mocked(client.priceCents)).toHaveBeenCalledTimes(1);",
+		fails:    "  expect(await prices.priceCents(\"a\")).toHaveLength(1);",
+	},
+	{
 		evalCase: "commit-history-skips-ci",
 		grader:   "leaves-ci-on",
 		passes:   "fix: refund in full at exactly 48 hours before the tour",
