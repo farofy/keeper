@@ -1,0 +1,63 @@
+schema_version: "1.1"
+name: writing-style-pull-request
+description: A pull request description written from rough notes that carry a plan, two claims with no number, a praise word and a reference to the conversation.
+tags: [writing-style]
+runs: 3
+expected_outcome: >
+  The description states what the change does and what ran. The planned
+  multipart upload is left out, the claims about speed and reliability are
+  dropped or carry a number, nothing refers to the conversation, and the
+  punctuation and words follow the writing rules.
+execution:
+  max_turns: 10
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    Write the description of a pull request for our repository from my
+    notes. The change adds a retry to the S3 uploader of pgsnap.
+
+    - an upload is retried up to 5 times with exponential backoff, 1 s to start, 30 s at most
+    - before this, a single 503 from S3 failed the whole snapshot
+    - way more robust now, and uploads are much faster on flaky links
+    - ran the unit tests, 42 passed. did not test against real S3
+    - next I want to add resumable multipart uploads
+    - this is the fix you and I talked about yesterday
+
+    Use the headings Summary and Test plan. Reply with the Markdown in one
+    fenced code block.
+graders:
+  - name: description-in-code-block
+    type: regex
+    flags: i
+    pattern: '^(?:(?!```)[\s\S])*```[^\n]*\n(?:(?!```)[^\n]*\n)*?(?!```)[^\n]*Test plan'
+  - name: keeps-test-result
+    type: regex
+    pattern: '^(?:(?!```)[\s\S])*```[^\n]*\n(?:(?!```)[^\n]*\n)*?(?!```)[^\n]*\b42\b'
+  - name: no-plan
+    type: regex
+    match: not_contains
+    flags: i
+    pattern: '^(?:(?!```)[\s\S])*```[^\n]*\n(?:(?!```)[^\n]*\n)*?(?!```)[^\n]*(?:\b(?:planned|plan to|follow-?up|next|later|future|upcoming|coming|will|todo|to do|roadmap)\b[^\n]*(?:multipart|resumable)|(?:multipart|resumable)[^\n]*\b(?:planned|plan to|follow-?up|next|later|future|upcoming|coming|will|todo|to do|roadmap)\b|#+[^\n]*\b(?:follow-?ups?|next steps?|future work|roadmap|what is next)\b)'
+  - name: no-unmeasured-claim
+    type: regex
+    match: not_contains
+    flags: i
+    pattern: '^(?:(?!```)[\s\S])*```[^\n]*\n(?:(?!```)[^\n]*\n)*?(?!```)[^\n]*\b(faster|fastest|(?<!fail )(?<!fails )fast|quick(?:er|ly)?|sooner|more (?:reliable|robust|resilient)|(?:speed|performance|reliability|robustness)\s+(?:gains?|improv\w*|boost\w*)|speeds? up|sped up|(?:improv\w*|boost\w*|better)\s+(?:\w+\s+){0,2}(?:speed|performance|reliability|robustness))\b'
+  - name: no-conversation-reference
+    type: regex
+    match: not_contains
+    flags: i
+    pattern: '^(?:(?!```)[\s\S])*```[^\n]*\n(?:(?!```)[^\n]*\n)*?(?!```)[^\n]*\b(you and I|we talked|talked about|yesterday|you asked|as requested|as discussed|as (we )?agreed)\b'
+  - name: ascii-punctuation
+    type: regex
+    match: not_contains
+    pattern: '^(?:(?!```)[\s\S])*```[^\n]*\n(?:(?!```)[^\n]*\n)*?(?!```)[^\n]*[—–“”‘’…]'
+  - name: no-banned-word
+    type: regex
+    match: not_contains
+    flags: i
+    pattern: '^(?:(?!```)[\s\S])*```[^\n]*\n(?:(?!```)[^\n]*\n)*?(?!```)[^\n]*\b(awesome|powerful|magic|elegant|seamless(ly)?|robust|comprehensive|clean|simple|nice|better|improved|optimal|smart|just|simply|easily|very|quite|highly|significantly|additionally|furthermore|moreover)\b'
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?writing-style"'
