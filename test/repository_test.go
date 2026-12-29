@@ -87,7 +87,7 @@ func environmentWithout(environment []string, names ...string) []string {
 func runGit(root string, arguments ...string) ([]byte, error) {
 	command := exec.Command("git", arguments...)
 	command.Dir = root
-	command.Env = environmentWithout(os.Environ(), gitVariablesThatPointElsewhere...)
+	command.Env = append(environmentWithout(os.Environ(), append([]string{"LANGUAGE"}, gitVariablesThatPointElsewhere...)...), "LC_ALL=C")
 	output, err := command.Output()
 	if err == nil {
 		return output, nil
@@ -310,6 +310,8 @@ func TestWalkIsUsedOnlyWithoutGitDirectory(t *testing.T) {
 
 func TestBrokenGitDirectoryFailsWithTheGitError(t *testing.T) {
 	requireGit(t)
+	t.Setenv("LC_ALL", "de_DE.UTF-8")
+	t.Setenv("LANGUAGE", "de")
 	root := t.TempDir()
 	writeFixtureFiles(t, root, map[string]string{
 		"README.md": "# Fixture\n",

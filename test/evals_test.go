@@ -60,6 +60,9 @@ func evalCaseProblems(repo repository, pluginName string) []string {
 		for _, line := range unreadableLines {
 			problems = append(problems, fmt.Sprintf("%s:%d: this check cannot read the grader on that line, so it would pass unchecked. Write each grader as a block, a line that starts with \"- name:\" and one \"key: value\" line for each field.", name, line))
 		}
+		if len(graders) == 0 && len(unreadableLines) == 0 {
+			problems = append(problems, fmt.Sprintf("%s: the case has no grader, so every reply passes it. Add a graders list with one entry for each thing the reply must do.", name))
+		}
 		for _, grader := range graders {
 			if !firesSkill(grader.fields) {
 				continue
@@ -173,17 +176,21 @@ func TestEvalCaseProblemsAreCaught(t *testing.T) {
 		evalsDirectory + "/renamed/case.yaml":   plain,
 		evalsDirectory + "/no-case/notes.txt":   "No case file here.\n",
 		evalsDirectory + "/no-script/case.yaml": strings.Replace(built, "name: built", "name: no-script", 1),
-		evalsDirectory + "/no-tag/case.yaml":    evalCase("name: no-tag", "tags: [tidy]", "context:", "  scaffold_script: scaffold.go"),
+		evalsDirectory + "/no-tag/case.yaml":    evalCase("name: no-tag", "tags: [tidy]", "context:", "  scaffold_script: scaffold.go", "graders:", "  - name: shape", "    type: regex"),
 		evalsDirectory + "/no-tag/scaffold.go":  "package main\n",
-		evalsDirectory + "/only-tag/case.yaml":  evalCase("name: only-tag", "tags:", "  - tidy", "  - scaffold"),
+		evalsDirectory + "/only-tag/case.yaml":  evalCase("name: only-tag", "tags:", "  - tidy", "  - scaffold", "graders:", "  - name: shape", "    type: regex"),
+		evalsDirectory + "/ungraded/case.yaml":  evalCase("name: ungraded", "tags: [tidy]", "graders: []"),
+		evalsDirectory + "/bare/case.yaml":      evalCase("name: bare", "tags: [tidy]"),
 		evalsDirectory + "/gone/case.yaml":      strings.Replace(strings.Replace(plain, "name: plain", "name: gone", 1), "?tidy\"", "?neat\"", 1),
 		evalsDirectory + "/vague/case.yaml":     evalCase("name: vague", "graders:", "- name: any-skill", "  type: tool_used", "  tool: Skill", "  input_match: 'Skill'"),
 		evalsDirectory + "/foreign/case.yaml":   strings.Replace(strings.Replace(plain, "name: plain", "name: foreign", 1), "tidy-kit:", "other-kit:", 1),
 		evalsDirectory + "/flow/case.yaml":      evalCase("name: flow", "graders:", `  - {name: skill-fired, type: tool_used, tool: Skill, input_match: '"skill"\s*:\s*"neat"'}`),
 	}), "tidy-kit")
-	if len(problems) != 9 {
-		t.Errorf("got %d problems, want 9: %q. Fix evalCaseProblems.", len(problems), problems)
+	if len(problems) != 11 {
+		t.Errorf("got %d problems, want 11: %q. Fix evalCaseProblems.", len(problems), problems)
 	}
+	expectProblem(t, problems, "ungraded/case.yaml: the case has no grader")
+	expectProblem(t, problems, "bare/case.yaml: the case has no grader")
 	expectProblem(t, problems, "flow/case.yaml:3: this check cannot read the grader on that line")
 	expectProblem(t, problems, `renamed/case.yaml: name is "plain" and the directory is "renamed"`)
 	expectProblem(t, problems, "no-case/case.yaml is missing")

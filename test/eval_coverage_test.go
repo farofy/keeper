@@ -2,8 +2,16 @@ package test
 
 import (
 	"fmt"
+	"strconv"
+	"strings"
 	"testing"
 )
+
+func graderCount(value string) (count int, read bool) {
+	number, _, _ := strings.Cut(value, " #")
+	count, err := strconv.Atoi(strings.TrimSpace(number))
+	return count, err == nil
+}
 
 func skillCoverageProblems(repo repository) []string {
 	called := map[string]bool{}
@@ -22,9 +30,13 @@ func skillCoverageProblems(repo repository) []string {
 			if !ok {
 				continue
 			}
-			if grader.fields["max"] == "0" {
+			_, hasMinimum := grader.fields["min"]
+			minimum, minimumRead := graderCount(grader.fields["min"])
+			maximum, maximumRead := graderCount(grader.fields["max"])
+			switch {
+			case maximumRead && maximum == 0:
 				heldBack[skill] = true
-			} else {
+			case !hasMinimum || (minimumRead && minimum > 0):
 				called[skill] = true
 			}
 		}
@@ -65,6 +77,24 @@ func TestSkillCoverageProblemsAreCaught(t *testing.T) {
 	if len(problems) != 4 {
 		t.Errorf("got %d problems, want 4: %q. Fix skillCoverageProblems.", len(problems), problems)
 	}
+	withMinimum := func(minimum string) []string {
+		return skillCoverageProblems(fixtureRepository(t, map[string]string{
+			skillsDirectory + "/tidy/SKILL.md":      "# Tidy\n",
+			evalsDirectory + "/called/case.yaml":    strings.Replace(called, "    arm: with-only\n", "    arm: with-only\n    min: "+minimum+"\n", 1),
+			evalsDirectory + "/held-back/case.yaml": heldBack,
+		}))
+	}
+	for _, minimum := range []string{"0", "00", `"0"`, "0 # the skill may stay out", "0.0", "none"} {
+		expectProblem(t, withMinimum(minimum), "skills/tidy: no eval case waits for this skill to be called")
+	}
+	for _, minimum := range []string{"1", "2", "1 # at least once"} {
+		expectClean(t, withMinimum(minimum))
+	}
+	expectClean(t, skillCoverageProblems(fixtureRepository(t, map[string]string{
+		skillsDirectory + "/tidy/SKILL.md":      "# Tidy\n",
+		evalsDirectory + "/called/case.yaml":    called,
+		evalsDirectory + "/held-back/case.yaml": strings.Replace(heldBack, "    max: 0\n", "    max: 0 # never\n", 1),
+	})))
 	expectProblem(t, problems, "skills/tidy: no eval case checks that this skill stays out")
 	expectProblem(t, problems, "skills/neat: no eval case waits for this skill to be called")
 	expectProblem(t, problems, "skills/bare: no eval case waits for this skill to be called")
