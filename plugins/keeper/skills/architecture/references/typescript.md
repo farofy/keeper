@@ -149,8 +149,9 @@ with no `domain`, `application` or `adapter` folder.
 tsc --noEmit
 ```
 
-In `tsconfig.json`, set `"strict": true` and
-`"noUncheckedIndexedAccess": true`.
+In `tsconfig.json`, set `"strict": true`,
+`"noUncheckedIndexedAccess": true`, `"noImplicitReturns": true` and
+`"noFallthroughCasesInSwitch": true`.
 
 ESLint and a formatter are separate tools. Use them when the repository
 already runs them, and ask before adding one.
