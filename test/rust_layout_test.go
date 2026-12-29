@@ -383,6 +383,35 @@ func TestRustLayoutCheck(t *testing.T) {
 			says:  "the crate has no kind",
 		},
 		{
+			name: "a core crate names a member without a kind that the baseline lists",
+			files: map[string]string{
+				"Cargo.toml":                           rustSampleWorkspace("tools/*"),
+				"crates/order/Cargo.toml":              rustCrate("order", "core", "money", "db"),
+				"crates/app/tests/layout-baseline.txt": "db -> ?\n",
+			},
+			edge: "order -> db: ",
+			says: "a core crate depends on a member of the workspace that has no kind",
+		},
+		{
+			name: "a shared crate names a member with a misspelled kind that the baseline lists",
+			files: map[string]string{
+				"Cargo.toml":                           rustSampleWorkspace("tools/*"),
+				"tools/db/Cargo.toml":                  rustCrate("db", "shard", "sqlx"),
+				"crates/units/Cargo.toml":              rustCrate("units", "shared", "db"),
+				"crates/app/tests/layout-baseline.txt": "db -> ?\n",
+			},
+			edge: "units -> db: ",
+			says: "a shared crate depends on a member of the workspace that has no kind",
+		},
+		{
+			name: "an adapter names a member without a kind that the baseline lists",
+			files: map[string]string{
+				"Cargo.toml":                           rustSampleWorkspace("tools/*"),
+				"crates/order-postgres/Cargo.toml":     rustCrate("order-postgres", "adapter", "money", "order", "sqlx", "db"),
+				"crates/app/tests/layout-baseline.txt": "db -> ?\n",
+			},
+		},
+		{
 			name: "a tool crate of the workspace with the kind app",
 			files: map[string]string{
 				"Cargo.toml":       rustSampleWorkspace("xtask"),
