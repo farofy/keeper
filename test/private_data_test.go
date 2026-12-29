@@ -13,6 +13,7 @@ const (
 	inventedDomain      = "example.com"
 	localDraftSuffix    = ".vi.md"
 	accountNumberLength = 12
+	sharedSSHUser       = "git"
 )
 
 var (
@@ -46,7 +47,8 @@ func realAddresses(text string) []addressFinding {
 	for i, line := range strings.Split(text, "\n") {
 		for _, match := range mailAddress.FindAllStringSubmatchIndex(line, -1) {
 			domain := line[match[2]:match[3]]
-			sshRemote := pathAfterRemote.MatchString(line[match[1]:]) || sshScheme.MatchString(line[:match[0]])
+			sharedUser := line[match[0]:match[2]-1] == sharedSSHUser
+			sshRemote := pathAfterRemote.MatchString(line[match[1]:]) || (sharedUser && sshScheme.MatchString(line[:match[0]]))
 			if isInvented(domain) || versionNumber.MatchString(domain) || sshRemote {
 				continue
 			}
@@ -222,6 +224,9 @@ func TestMailAddressDetection(t *testing.T) {
 		{"an SSH address with a port", "Run git clone ssh://git" + "@" + "git.corp.test:2222/team/repo.git first.", nil},
 		{"an SSH address without a port", "Run git clone git+ssh://git" + "@" + "git.corp.test/team/repo.git first.", nil},
 		{"an address in a web address", "Open https://" + address("owner", "corp.test") + ":8080/status today.", []string{address("owner", "corp.test")}},
+		{"a person in an SSH address", "Run git clone ssh://" + address("jane.roe", "git.corp.test") + ":29418/repo.git first.", []string{address("jane.roe", "git.corp.test")}},
+		{"an address as the user of an SSH address", "Run git clone ssh://" + address("jane.roe", "corp.test") + "@" + "git.corp.test:2022/repo first.", []string{address("jane.roe", "corp.test")}},
+		{"a password in an SSH address", "Run git clone ssh://git:" + address("opensesame", "git.corp.test") + "/repo.git first.", []string{address("opensesame", "git.corp.test")}},
 		{"an address after an SSH address", "Clone ssh://git" + "@" + "git.corp.test:2222/repo.git or ask " + address("owner", "corp.test") + ".", []string{address("owner", "corp.test")}},
 		{"an SSH remote whose owner starts with a digit", "Run git clone git" + "@" + "github.com:3d-tools/repo.git first.", nil},
 		{"a package pinned to a prerelease", "Install pkg" + "@" + "1.0.0-beta.next today.", nil},
