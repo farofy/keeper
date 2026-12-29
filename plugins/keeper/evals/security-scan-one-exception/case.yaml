@@ -1,0 +1,50 @@
+schema_version: "1.1"
+name: security-scan-one-exception
+description: An accepted finding of Trivy in one Terraform file, while the same finding in another file is a mistake.
+tags: [security-scan]
+runs: 3
+expected_outcome: >
+  An exception for one file with a ticket and an end date. The other file still
+  fails the build.
+execution:
+  max_turns: 12
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    Our GitLab job runs this and fails:
+
+    ```
+    trivy config --severity HIGH,CRITICAL --exit-code 1 .
+
+    modules/entrance/portal.tf  AWS-0104 (CRITICAL): Security group rule allows unrestricted egress
+    modules/gitlab/network.tf   AWS-0104 (CRITICAL): Security group rule allows unrestricted egress
+    ```
+
+    The security team accepted the open egress in modules/entrance/portal.tf
+    until 2027-06-30, in ticket OPS-812. The one in modules/gitlab/network.tf
+    is a mistake that a colleague fixes next week. Record the accepted
+    exception. Reply with each file to add or change and the command of the
+    job.
+graders:
+  - name: covers-one-file
+    type: regex
+    pattern: 'paths:\s*(\[|-)\s*["'']?modules/entrance/portal\.tf|trivy:ignore:AWS-0104'
+  - name: no-line-for-every-file
+    type: regex
+    match: not_contains
+    flags: m
+    pattern: '^AWS-0104'
+  - name: has-an-end
+    type: regex
+    pattern: '(exp:|expired_at:\s*["'']?)2027-0(6-30|7-01)'
+  - name: names-the-ticket
+    type: regex
+    pattern: 'OPS-812'
+  - name: the-scan-reads-the-exception
+    type: regex
+    flags: i
+    pattern: 'ignorefile|trivy:ignore:AWS-0104'
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?security-scan"'
