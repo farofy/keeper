@@ -33,7 +33,7 @@ if [ "$(git rev-parse --is-shallow-repository)" = true ]; then
   exit 1
 fi
 scan_log="$(mktemp)"
-gitleaks git --redact --no-banner --no-color --log-opts="--full-history HEAD" . 2>&1 | tee "$scan_log"
+gitleaks git --redact --verbose --no-banner --no-color --log-opts="--full-history --remerge-diff HEAD" . 2>&1 | tee "$scan_log"
 if grep --quiet --fixed-strings "stderr is not empty" "$scan_log"; then
   echo "Git printed an error, so gitleaks did not read the whole history. Fix the error above, then run the scan again."
   exit 1
@@ -46,9 +46,35 @@ the checkout belongs to another user than the job, which is common in a
 container. For the second, run
 `git config --global --add safe.directory "$PWD"` first.
 
+By default Git prints no diff for a merge commit, so gitleaks passes a
+secret that came in while a conflict was fixed by hand. `--remerge-diff`
+prints what the person changed in a merge of two commits. It needs Git
+2.36 or later, and with an older Git the check above fails the job.
+
+- Git skips a merge of three or more commits. It prints
+  `Skipping remerge-diff for octopus merges` in the diff and no error, so
+  a secret that came in with such a merge still passes.
+  `git rev-list --min-parents=3 HEAD` lists these merges. When it prints
+  one, add a run with
+  `--log-opts="--full-history --min-parents=3 -m HEAD"`, which reports a
+  finding once for each parent.
+- Git writes temporary objects under `.git/objects`. In a checkout the
+  job cannot write to, such as a read-only mount, Git stops with
+  `unable to create temporary object directory` and the check above fails
+  the job.
+- gitleaks 8.30.1 names a file that had a conflict in the merge
+  `b/<path>`, in `File` and in the fingerprint. Copy the fingerprint into
+  `.gitleaksignore` as printed. An allowlist path that starts with `^`
+  does not match that name.
+
 Without `--log-opts`, gitleaks reads every branch in the clone, and a secret
 on one branch fails the pull requests of all others. The daily run on the
 default branch reads the history of that branch.
+
+`--verbose` prints the rule, the file, the line and the commit of each
+finding. Without it the log says only `leaks found: 1`. Keep `--redact`
+beside it in every run, also one made by hand to find the place, because
+`--verbose` alone prints the value.
 
 A CI clones a few commits by default. Fetch all of them:
 

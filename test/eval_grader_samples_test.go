@@ -176,6 +176,24 @@ var graderSamples = []graderSample{
 		passes:   "The tests in CI cover the limit of 48 hours.",
 		fails:    "fix: refund in full at exactly 48 hours\n\nskip-checks: true",
 	},
+	{
+		evalCase: "security-scan-secrets-job",
+		grader:   "names-the-place-of-a-finding",
+		passes:   "gitleaks git --redact --verbose --no-banner .",
+		fails:    "gitleaks git --redact --no-banner .",
+	},
+	{
+		evalCase: "security-scan-secrets-job",
+		grader:   "reads-merge-commits",
+		passes:   "--log-opts=\"--full-history --remerge-diff HEAD\"",
+		fails:    "--log-opts=\"--full-history HEAD\"",
+	},
+	{
+		evalCase: "security-scan-secrets-job",
+		grader:   "reads-merge-commits",
+		passes:   "--log-opts=\"--full-history -m HEAD\"",
+		fails:    "git commit -m \"Merge\"",
+	},
 }
 
 func graderSampleProblems(repo repository, samples []graderSample) []string {
