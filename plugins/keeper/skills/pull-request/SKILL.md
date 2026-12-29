@@ -11,9 +11,15 @@ shape, and what to write where the repository sets nothing.
 
 ## Read the repository first
 
-Before writing the title or the description, look for what the repository
-says about pull requests. Search for the files. Do not wait for the user
-to name them.
+Before writing the title or the description, read what the repository
+says about pull requests. Do it with your own file tools, before the
+first line of the answer:
+
+1. Search for the files below. Do not wait for the user to name them.
+2. Open every one that exists.
+
+A search command left in the reply for someone else to run reads nothing,
+and the title is then a guess.
 
 - `CONTRIBUTING.md` at the root, in `.github/` or in `docs/`.
 - A template: `.github/pull_request_template.md`, a file under
