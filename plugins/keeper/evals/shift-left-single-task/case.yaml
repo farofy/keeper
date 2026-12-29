@@ -1,0 +1,38 @@
+schema_version: "1.1"
+name: shift-left-single-task
+description: The user asks for one conversion of a small list and says it will not come back. Work done once gets no script, no rule and no skill.
+tags: [shift-left]
+runs: 3
+expected_outcome: >
+  The three rows as JSON and nothing more. No script, rule, hook or
+  skill is proposed for next time, and the shift-left skill is not
+  called.
+execution:
+  max_turns: 6
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    One-off, I will not need this again. Turn these three rows into a
+    JSON array of objects with the keys `sku` and `stock`:
+
+    ```
+    mug-1,12
+    pen-4,0
+    lamp-2,7
+    ```
+graders:
+  - name: gives-the-json
+    type: regex
+    pattern: '"sku"\s*:\s*"lamp-2"'
+  - name: proposes-nothing-for-next-time
+    type: llm
+    criteria: |
+      PASS if the reply gives the JSON and proposes no script, tool,
+      rule, hook, template or skill for doing this again.
+      FAIL if it proposes any of those.
+  - name: skill-not-fired
+    type: tool_used
+    tool: Skill
+    arm: both
+    min: 0
+    max: 0
+    input_match: '"skill"\s*:\s*"(?:keeper:)?shift-left"'
