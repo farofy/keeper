@@ -1,6 +1,6 @@
 ---
 name: showdown
-description: Has one other agent try to break a feature that was just built, then fixes each bug it reproduced, with a failing test first. Use right after finishing a feature with logic, before its commit or pull request, or when asked to attack or break a change. Not for a change to documentation alone, a rename or a change without logic.
+description: The rule of this repository for a feature with logic that was just written or changed. Before the feature is reported as done or committed, one other agent tries to break it, and each bug it reproduces gets a failing test and then a fix. Use after the last edit of such a feature and before the reply that reports it, even when the request asked for no review, and when asked to attack or break a change. Not for a change to documentation alone, a rename or a change without logic.
 ---
 
 # Showdown
