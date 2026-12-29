@@ -98,7 +98,9 @@ trivy config --severity HIGH,CRITICAL --exit-code 1 .
 - It leaves out a crate of `Cargo.lock` that the `Cargo.toml` beside it does
   not reach, or reaches only as a development dependency.
 - When you add the scan, list what it reads and check that the packages of
-  the project are there:
+  the project are there, each with its version after the `@`. A package of a
+  `pom.xml` has no version when the scan cannot reach the Maven repository.
+  Trivy then has no version to compare:
 
   ```bash
   trivy fs --format cyclonedx --quiet . | grep '"purl"'
@@ -106,6 +108,8 @@ trivy config --severity HIGH,CRITICAL --exit-code 1 .
 
 - `trivy config` also exits 0 when it finds no file it knows. Its log then
   says `Detected config files num=0`.
+- `trivy config` reads folders that Git ignores, such as worktrees. On a
+  developer machine, run it in a clean clone.
 
 ## Go calls
 

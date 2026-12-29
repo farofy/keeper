@@ -71,7 +71,8 @@ A High or Critical finding with no fix yet still fails, so
 
 | Tool | Where the exception goes |
 |---|---|
-| Trivy | `.trivyignore` in the folder the command runs in, with the ticket and the reason on the line above: `CVE-2026-1234 exp:2026-12-31`. The finding fails the build again after that date |
+| Trivy, a vulnerability | `.trivyignore` in the folder the command runs in, with the ticket and the reason on the line above: `CVE-2026-1234 exp:2026-12-31`. The finding fails the build again after that date |
+| Trivy, a configuration finding | `.trivyignore.yaml`, under `misconfigurations`, with `id`, `paths`, `expired_at` and the ticket in `statement`. Trivy reads this file only with `--ignorefile .trivyignore.yaml`. A line in `.trivyignore` turns the finding off in every file |
 | Semgrep | `nosemgrep: <rule-id>` in a comment on the line, with the ticket. This comment stays in a repository that otherwise carries none |
 | gitleaks | The fingerprint of the finding in `.gitleaksignore`, for a false positive or for a secret that its issuer has already revoked |
 

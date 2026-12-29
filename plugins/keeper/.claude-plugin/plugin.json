@@ -1,6 +1,6 @@
 {
   "name": "keeper",
-  "version": "0.34.1",
+  "version": "0.34.2",
   "description": "Rules for Claude Code: commit messages, pull requests, writing, code comments and rules files such as AGENTS.md.",
   "author": {
     "name": "Farofy"

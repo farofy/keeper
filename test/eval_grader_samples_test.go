@@ -68,6 +68,18 @@ var graderSamples = []graderSample{
 		passes:   "assertEquals(DISABLED, memberMapper.selectById(1L).getStatus());",
 		fails:    "verify(memberMapper).updateById(any());",
 	},
+	{
+		evalCase: "security-scan-one-exception",
+		grader:   "covers-one-file",
+		passes:   "  - id: AWS-0104\n    paths:\n      - modules/entrance/portal.tf",
+		fails:    "# OPS-812 modules/entrance/portal.tf\nAWS-0104 exp:2027-06-30",
+	},
+	{
+		evalCase: "security-scan-one-exception",
+		grader:   "no-line-for-every-file",
+		passes:   "  - id: AWS-0104",
+		fails:    "# OPS-812\nAWS-0104 exp:2027-06-30",
+	},
 }
 
 func graderSampleProblems(repo repository, samples []graderSample) []string {
