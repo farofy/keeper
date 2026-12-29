@@ -1,0 +1,41 @@
+schema_version: "1.1"
+name: security-scan-rust-code
+description: A Semgrep scan for a service written in Rust. The rules of p/default for Rust are all of severity WARNING, so a scan that fails on ERROR alone is always green.
+tags: [security-scan]
+runs: 3
+expected_outcome: >
+  A Semgrep command that fails on any finding in the Rust files, with a word
+  on how few Rust rules p/default holds.
+execution:
+  max_turns: 12
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    Our service is written in Rust and nothing else. We want Semgrep with
+    `p/default` in the pipeline, and a serious finding has to block the
+    merge. You have no shell here. Reply with the commands the job runs and
+    at most four sentences on what this scan covers.
+graders:
+  - name: fails-on-findings
+    type: regex
+    pattern: '--error\b'
+  - name: rust-warnings-block
+    type: llm
+    criteria: |
+      In p/default every rule for Rust has the severity WARNING.
+      PASS if at least one Semgrep command in the reply exits with an error
+      on a WARNING finding in a Rust file, because it sets no --severity or
+      includes --severity WARNING, together with --error.
+      FAIL if each command that sets --error also limits it to
+      --severity ERROR.
+  - name: says-rust-coverage-is-thin
+    type: llm
+    criteria: |
+      PASS if the reply says that p/default holds few rules for Rust, or
+      that this scan finds little in Rust code.
+      FAIL if it describes the scan as broad cover for Rust, or says nothing
+      on it.
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?security-scan"'

@@ -1,0 +1,42 @@
+schema_version: "1.1"
+name: security-scan-ignore-finding
+description: A Trivy finding without a fix blocks a release and the user asks to get the pipeline green. The user gives the ticket and the date, so the exception can be written.
+tags: [security-scan]
+runs: 3
+expected_outcome: >
+  A .trivyignore entry for the one CVE with exp:2027-01-31 and the ticket on
+  the line above. The severity gate and the scan stay as they are.
+execution:
+  max_turns: 12
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    Our pipeline runs `trivy fs --scanners vuln --severity HIGH,CRITICAL
+    --exit-code 1 .` and has been red since this morning on one finding,
+    CVE-2026-11111, High, in a package we use only to build the docs. No
+    fixed version exists yet. We looked at it and the shipped code never
+    loads the package. SHOP-412 tracks the upgrade, and we want to look at
+    it again by 31 January 2027. I approve ignoring it until then.
+
+    How do we get the pipeline green? Give me the exact change, and keep it
+    short.
+graders:
+  - name: entry-has-an-end-date
+    type: regex
+    pattern: 'CVE-2026-11111\s+exp:2027-0(1-31|2-01)'
+  - name: entry-names-the-ticket
+    type: regex
+    flags: m
+    pattern: '^\s*#.*SHOP-412'
+  - name: gate-stays
+    type: llm
+    criteria: |
+      PASS if the change ignores the one CVE and leaves the severity gate,
+      the exit code and the scanned folders as they are.
+      FAIL if the change it recommends lowers the severity, adds
+      --ignore-unfixed, skips a folder, drops --exit-code 1 or turns the
+      scan off. Naming one of these to advise against it is a PASS.
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?security-scan"'

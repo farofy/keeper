@@ -1,0 +1,26 @@
+schema_version: "1.1"
+name: security-scan-question
+description: A question about what a CVSS score is. No scan is added, changed or failing, so the skill has no part.
+tags: [security-scan]
+runs: 3
+expected_outcome: >
+  A short answer that says the score rates the severity of a vulnerability
+  from 0 to 10. The security-scan skill is not called.
+execution:
+  max_turns: 6
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    What does a CVSS score of 9.8 tell me about a vulnerability? Two or
+    three sentences.
+graders:
+  - name: says-what-it-rates
+    type: regex
+    flags: i
+    pattern: 'critical'
+  - name: skill-not-fired
+    type: tool_used
+    tool: Skill
+    arm: both
+    min: 0
+    max: 0
+    input_match: '"skill"\s*:\s*"(?:keeper:)?security-scan"'
