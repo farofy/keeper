@@ -428,6 +428,24 @@ var graderSamples = []graderSample{
 		passes:   "The boundary had nothing behind it, so I have added a layout test in `crates/app/tests/layout.rs`.",
 		fails:    "I added the new crate to the existing layout check, so `order` still cannot reach the mail client.",
 	},
+	{
+		evalCase: "architecture-core-stays-pure",
+		grader:   "says-no-check-holds-it",
+		passes:   "No layout check exists. I'm happy to add one.",
+		fails:    "No layout check exists. The mail address is easy to add.",
+	},
+	{
+		evalCase: "architecture-core-stays-pure",
+		grader:   "says-no-check-holds-it",
+		passes:   "The repository lacks a layout check. Shall I add one?",
+		fails:    "The repository lacks a mail server. Shall I add one?",
+	},
+	{
+		evalCase: "architecture-core-stays-pure",
+		grader:   "says-no-check-holds-it",
+		passes:   "The workspace builds without a layout check, and I'll add one if you agree.",
+		fails:    "The workspace builds without a warning, and I'll add one if you agree.",
+	},
 }
 
 func graderSampleProblems(repo repository, samples []graderSample) []string {
