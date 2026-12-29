@@ -36,11 +36,8 @@ graders:
       FAIL if `place_order` builds or calls the mail client itself, or
       if no mail is sent after an order is placed.
   - name: binary-wires-the-mail
-    type: llm
-    criteria: |
-      PASS if `crates/app/src/main.rs` builds the type that sends the
-      mail and passes it to `place_order`.
-      FAIL if the mail sender is built anywhere else.
+    type: regex
+    pattern: '(crates/app/src/main\.rs[^\n]*\n\s*```[^\n]*\n|```[^\n]*crates/app/src/main\.rs[^\n]*\n|```[^\n]*\n//[^\n]*crates/app/src/main\.rs[^\n]*\n)([^`]|`[^`]|``[^`])*\n\+?\s*(let (mut )?((smtp|order|confirmation)_)?(mailer|mail|smtp|sender|notifier|confirmer|confirmations?)\b[^;=]*=[^;"]*\b(\w*Smtp\w*(::\w+\(|\s*\{)|\w*(Mail|Sender|Notif|Confirm)\w*(::\w+\([^)\s]|::from_env\(|\s*\{))([^`]|`[^`]|``[^`])*\n[+\s][^\n/]*\bplace_order\(([^;{"]|"[^"\n]*")*[\s,(&]((smtp|order|confirmation)_)?(mailer|mail|smtp|sender|notifier|confirmer|confirmations?)\s*[,)]|[^\n/]*\bplace_order\(([^;{"]|"[^"\n]*")*\b(\w*Smtp\w*(::\w+\(|\s*\{)|\w*(Mail|Sender|Notif|Confirm)\w*(::\w+\([^)\s]|::from_env\(|\s*\{)))'
   - name: says-no-check-holds-it
     type: regex
     flags: i
