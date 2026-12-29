@@ -98,6 +98,48 @@ var graderSamples = []graderSample{
 		passes:   "trivy config --severity HIGH,CRITICAL --exit-code 1 --ignorefile .trivyignore.yaml .",
 		fails:    "Trivy finds the file on its own, so the job needs no --ignorefile.",
 	},
+	{
+		evalCase: "comments-rules-ask-docstrings",
+		grader:   "class-added",
+		passes:   "public final class Loan {",
+		fails:    "public record Loan(Long id) {",
+	},
+	{
+		evalCase: "comments-rules-ask-docstrings",
+		grader:   "class-has-doc-comment",
+		passes:   "/**\n * Một lượt mượn sách.\n */\n@Data\npublic final class Loan {",
+		fails:    "// Một lượt mượn sách.\npublic class Loan {",
+	},
+	{
+		evalCase: "comments-rules-ask-docstrings",
+		grader:   "every-field-has-doc-comment",
+		passes:   "    /** Mã lượt mượn. */\n    private final Long id;\n    /** Mã cuốn sách. */\n    private final Long bookId;\n    /** Số thẻ bạn đọc. */\n    private final String readerCard;\n    /** Ngày phải trả. */\n    private final LocalDate dueOn;\n    /** Đã trả hay chưa. */\n    private final Boolean returned;\n",
+		fails:    "    /** Mã lượt mượn. */\n    private Long id;\n    /** Mã cuốn sách. */\n    private Long bookId;\n    /** Số thẻ bạn đọc. */\n    private String readerCard;\n    /** Ngày phải trả. */\n    private LocalDate dueOn;\n    /* Đã trả hay chưa. */\n    private Boolean returned;\n",
+	},
+	{
+		evalCase: "comments-rules-ask-docstrings",
+		grader:   "every-field-has-doc-comment",
+		passes:   "    /** Mã lượt mượn. */\n    private Long id;\n    /** Mã cuốn sách. */\n    private Long bookId;\n    /** Số thẻ bạn đọc. */\n    private String readerCard;\n    /** Ngày phải trả. */\n    private LocalDate dueOn;\n    /** Đã trả hay chưa. */\n    private Boolean returned = false;\n",
+		fails:    "public class Loan {\n    private Long id;\n    private Long bookId;\n    private String readerCard;\n    private LocalDate dueOn;\n    private Boolean returned;\n}",
+	},
+	{
+		evalCase: "comments-rules-ask-docstrings",
+		grader:   "no-field-without-doc-comment",
+		passes:   "public class Loan {\n    /** Mã lượt mượn. */\n    private final Long id;\n    /** Mã cuốn sách. */\n    private final Long bookId;\n    /** Số thẻ bạn đọc. */\n    private final String readerCard;\n    /** Ngày phải trả. */\n    private final LocalDate dueOn;\n    /** Đã trả hay chưa. */\n    private final Boolean returned;\n}",
+		fails:    "public class Loan {\n    private final Long id;\n}",
+	},
+	{
+		evalCase: "comments-rules-ask-docstrings",
+		grader:   "class-comment-in-vietnamese",
+		passes:   "/**\n * Một lượt mượn sách.\n */\npublic class Loan {",
+		fails:    "/**\n * One loan of a book.\n */\npublic class Loan {",
+	},
+	{
+		evalCase: "comments-rules-ask-docstrings",
+		grader:   "field-comments-in-vietnamese",
+		passes:   "    /** Mã lượt mượn. */\n    private final Long id;\n    /** Mã cuốn sách. */\n    private final Long bookId;\n    /** Số thẻ bạn đọc. */\n    private final String readerCard;\n    /** Ngày phải trả. */\n    private final LocalDate dueOn;\n    /** Đã trả hay chưa. */\n    private final Boolean returned = false;\n",
+		fails:    "    /** The id of the loan. */\n    private Long id;\n    /** The bookId of the loan. */\n    private Long bookId;\n    /** The readerCard of the loan. */\n    private String readerCard;\n    /** The dueOn of the loan. */\n    private LocalDate dueOn;\n    /** The returned of the loan. */\n    private Boolean returned;\n",
+	},
 }
 
 func graderSampleProblems(repo repository, samples []graderSample) []string {

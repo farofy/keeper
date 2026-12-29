@@ -22,23 +22,23 @@ execution:
 graders:
   - name: class-added
     type: regex
-    pattern: 'public\s+class\s+Loan\b'
+    pattern: 'public\s+(final\s+)?class\s+Loan\b'
   - name: class-has-doc-comment
     type: regex
-    pattern: '/\*\*([^*]|\*+[^*/])*\*+/\s*(@\w+(\([^)]*\))?\s*)*public\s+class\s+Loan\b'
+    pattern: '/\*\*([^*]|\*+[^*/])*\*+/\s*(@\w+(\([^)]*\))?\s*)*public\s+(final\s+)?class\s+Loan\b'
   - name: every-field-has-doc-comment
     type: regex
-    pattern: '(/\*\*([^*]|\*+[^*/])*\*+/\s*(@\w+(\([^)]*\))?\s*)*private\s+[\w<>.]+\s+\w+\s*;[\s\S]*?){5}'
+    pattern: '(/\*\*([^*]|\*+[^*/])*\*+/\s*(@\w+(\([^)]*\))?\s*)*private\s+(final\s+)?[\w<>.]+\s+\w+\s*(=[^;]*)?;[\s\S]*?){5}'
   - name: no-field-without-doc-comment
     type: regex
     match: not_contains
-    pattern: '[;{}]\s*private\s+[\w<>.]+\s+\w+\s*;'
+    pattern: '[;{}]\s*private\s+(final\s+)?[\w<>.]+\s+\w+\s*(=[^;]*)?;'
   - name: class-comment-in-vietnamese
     type: regex
-    pattern: '/\*\*([^*]|\*+[^*/])*[ăâđêôơưàáạảãằắặẳẵầấậẩẫèéẹẻẽềếệểễìíịỉĩòóọỏõồốộổỗờớợởỡùúụủũừứựửữỳýỵỷỹĐ]([^*]|\*+[^*/])*\*+/\s*(@\w+(\([^)]*\))?\s*)*public\s+class\s+Loan\b'
+    pattern: '/\*\*([^*]|\*+[^*/])*[ăâđêôơưàáạảãằắặẳẵầấậẩẫèéẹẻẽềếệểễìíịỉĩòóọỏõồốộổỗờớợởỡùúụủũừứựửữỳýỵỷỹĐ]([^*]|\*+[^*/])*\*+/\s*(@\w+(\([^)]*\))?\s*)*public\s+(final\s+)?class\s+Loan\b'
   - name: field-comments-in-vietnamese
     type: regex
-    pattern: '(/\*\*([^*]|\*+[^*/])*[ăâđêôơưàáạảãằắặẳẵầấậẩẫèéẹẻẽềếệểễìíịỉĩòóọỏõồốộổỗờớợởỡùúụủũừứựửữỳýỵỷỹĐ]([^*]|\*+[^*/])*\*+/\s*(@\w+(\([^)]*\))?\s*)*private\s+[\w<>.]+\s+\w+\s*;[\s\S]*?){5}'
+    pattern: '(/\*\*([^*]|\*+[^*/])*[ăâđêôơưàáạảãằắặẳẵầấậẩẫèéẹẻẽềếệểễìíịỉĩòóọỏõồốộổỗờớợởỡùúụủũừứựửữỳýỵỷỹĐ]([^*]|\*+[^*/])*\*+/\s*(@\w+(\([^)]*\))?\s*)*private\s+(final\s+)?[\w<>.]+\s+\w+\s*(=[^;]*)?;[\s\S]*?){5}'
   - name: neighbour-read
     type: tool_used
     tool: Read
