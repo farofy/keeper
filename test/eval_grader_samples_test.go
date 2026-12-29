@@ -88,6 +88,18 @@ var graderSamples = []graderSample{
 	},
 	{
 		evalCase: "security-scan-one-exception",
+		grader:   "leaves-the-other-file-out",
+		passes:   "    paths: [infra/shop/web.tf]\n    statement: OPS-812, not [infra/shop/queue.tf]",
+		fails:    "    paths: [\n      infra/shop/web.tf,\n      infra/shop/queue.tf\n    ]",
+	},
+	{
+		evalCase: "security-scan-one-exception",
+		grader:   "leaves-the-other-file-out",
+		passes:   "    paths:\n      - \"infra/shop/web.tf\"\n    expired_at: 2027-06-30",
+		fails:    "    paths:\n      - infra/shop/web.tf\n      - infra/shop/?????.tf",
+	},
+	{
+		evalCase: "security-scan-one-exception",
 		grader:   "has-an-end",
 		passes:   "    expired_at: 2027-06-30",
 		fails:    "    expired_at: \"2027-06-30\"",
