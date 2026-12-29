@@ -36,7 +36,7 @@ Use these headings in the description, in this order, and leave out any that do 
 
 - `## Summary`: the problem and why it needs solving, then what changes.
 - `## Related issue`: a link, `[<issue key>](https://pm.farofy.com/browse/<issue key>)`.
-- `## Test plan`: what ran and its result, what failed, and what was not tested.
+- `## Test plan`: what ran and its result, what failed, and what was not tested. A change to a skill gives the eval scores of its cases on the branch and on `main`, with the model and the number of runs.
 - `## Notes for reviewers`: what to read first, manual steps, and how to undo the change.
 
 No CI runs on this repo. Say in the test plan what you ran by hand.
