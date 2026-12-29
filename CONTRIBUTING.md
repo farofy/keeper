@@ -16,7 +16,7 @@ When the change has an issue key, the message ends with `Refs: <issue key>`.
 
 Before a commit, read `git diff --staged`. Check that it holds no account ID, email address, person's name or secret, and run `gitleaks git --staged`.
 
-Run `go test ./...` at the root. It needs Go 1.23 or later and fails when a tracked file or one of the last 20 commit messages breaks a rule of the repo. Each failure says what to change. After a change to `assets/rust/layout.rs` of the `architecture` skill, run `go test -tags=rust ./...` too. It needs Rust 1.88 or later. After a change to `assets/java/LayoutTest.java` of the `architecture` skill, run `go test -tags=java ./...` too. It needs Maven 3.9 or later and a JDK 21.
+Run `go test ./...` at the root. It needs Go 1.23 or later and fails when a tracked file or one of the last 20 commit messages breaks a rule of the repo. Each failure says what to change. After a change to `assets/rust/layout.rs` of the `architecture` skill, run `go test -tags=rust ./...` too. It needs Rust 1.88 or later. After a change to `assets/java/LayoutTest.java` of the `architecture` skill, run `go test -tags=java ./...` too. It needs Maven 3.9 or later and a JDK 21. After a change to `assets/typescript/dependency-cruiser.cjs` of the `architecture` skill, run `go test -tags=typescript ./...` too. It needs Node, and `KEEPER_NODE_MODULES` set to a `node_modules` folder that holds `dependency-cruiser` 18.9, `typescript` and `react`.
 
 If a secret was pushed, stop and tell a maintainer which one it is, without its value, so that its owner can revoke it. A new commit does not remove it from the history.
 
