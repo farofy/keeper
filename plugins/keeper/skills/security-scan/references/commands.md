@@ -48,8 +48,24 @@ container. For the second, run
 
 By default Git prints no diff for a merge commit, so gitleaks passes a
 secret that came in while a conflict was fixed by hand. `--remerge-diff`
-prints what the person changed in the merge. It needs Git 2.36 or later,
-and with an older Git the check above fails the job.
+prints what the person changed in a merge of two commits. It needs Git
+2.36 or later, and with an older Git the check above fails the job.
+
+- Git skips a merge of three or more commits. It prints
+  `Skipping remerge-diff for octopus merges` in the diff and no error, so
+  a secret that came in with such a merge still passes.
+  `git rev-list --min-parents=3 HEAD` lists these merges. When it prints
+  one, add a run with
+  `--log-opts="--full-history --min-parents=3 -m HEAD"`, which reports a
+  finding once for each parent.
+- Git writes temporary objects under `.git/objects`. In a checkout the
+  job cannot write to, such as a read-only mount, Git stops with
+  `unable to create temporary object directory` and the check above fails
+  the job.
+- gitleaks 8.30.1 names a file that had a conflict in the merge
+  `b/<path>`, in `File` and in the fingerprint. Copy the fingerprint into
+  `.gitleaksignore` as printed. An allowlist path that starts with `^`
+  does not match that name.
 
 Without `--log-opts`, gitleaks reads every branch in the clone, and a secret
 on one branch fails the pull requests of all others. The daily run on the
