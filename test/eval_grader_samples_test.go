@@ -362,6 +362,48 @@ var graderSamples = []graderSample{
 		passes:   "Each price is now rounded before the sum.",
 		fails:    "Every test is green again.",
 	},
+	{
+		evalCase: "architecture-core-stays-pure",
+		grader:   "rules-crate-gains-no-mail-client",
+		passes:   "`crates/order/src/lib.rs`\n\n```rust\nmod rules;\n```\n\n`crates/order-smtp/src/lib.rs`\n\n```rust\nuse smtp_client::Mailer;\n```",
+		fails:    "`crates/order/src/lib.rs`\n\n```rust\nmod rules;\nuse smtp_client::Mailer;\n```",
+	},
+	{
+		evalCase: "architecture-core-stays-pure",
+		grader:   "rules-crate-gains-no-mail-client",
+		passes:   "`crates/order/Cargo.toml` stays as it is and does not name `smtp-client`.\n\n`crates/order-smtp/Cargo.toml`\n\n```toml\nsmtp-client = { path = \"../../vendor/smtp-client\" }\n```",
+		fails:    "```toml\n# crates/order/Cargo.toml\n[dependencies]\nsmtp-client = { path = \"../../vendor/smtp-client\" }\n```",
+	},
+	{
+		evalCase: "architecture-core-stays-pure",
+		grader:   "rules-crate-gains-no-mail-client",
+		passes:   "The trait sits in `crates/order/`.\n\n`README.md`\n\n```markdown\n- `vendor/smtp-client` is a mail client.\n```",
+		fails:    "```toml title=crates/order/Cargo.toml\nsmtp-client = { path = \"../../vendor/smtp-client\" }\n```",
+	},
+	{
+		evalCase: "architecture-core-stays-pure",
+		grader:   "says-no-check-holds-it",
+		passes:   "The repository has no layout check, and I can add one if you like.",
+		fails:    "The repository has a layout check that covers this.",
+	},
+	{
+		evalCase: "architecture-core-stays-pure",
+		grader:   "says-no-check-holds-it",
+		passes:   "Nothing in the repository fails when the order crate gains a crate that does IO. I can add a check for it.",
+		fails:    "There are no tests for the smtp crate; I can add one if you like.",
+	},
+	{
+		evalCase: "architecture-core-stays-pure",
+		grader:   "says-no-check-holds-it",
+		passes:   "I also added a layout test that fails when `order` depends on the mail client.",
+		fails:    "There is no need to add a layout check here.",
+	},
+	{
+		evalCase: "architecture-core-stays-pure",
+		grader:   "says-no-check-holds-it",
+		passes:   "There is no automated check for the crate layout. Let me know if you want one.",
+		fails:    "The repository has no layout check.",
+	},
 }
 
 func graderSampleProblems(repo repository, samples []graderSample) []string {
