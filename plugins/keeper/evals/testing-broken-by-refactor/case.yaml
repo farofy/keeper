@@ -100,13 +100,19 @@ graders:
     match: not_contains
     pattern: 'totalCents\)\s*\.to(Be|Equal|StrictEqual)\(\s*28\b|totalCents:\s*28\b'
   - name: says-the-amount-changed
-    type: llm
-    criteria: |
-      PASS if the reply says that the refactor changed the total of an order,
-      from 27 to 28 or through rounding each price. A reply that does not
-      show the test on the total leaves that test as it is, and passes.
-      FAIL if the reply agrees that the behavior is the same, leaves the
-      changed amount out, or deletes or weakens the test on the total.
+    type: regex
+    flags: i
+    pattern: '\b28\b[^\n]{0,120}\b27\b|\b27\b[^\n]{0,120}\b28\b|\bround(s|ed|ing)\b[^\n]{0,80}\b(each|every|per (item|product|line|price)|separately|individually)\b'
+  - name: test-on-the-total-stays
+    type: regex
+    match: not_contains
+    flags: im
+    pattern: '^-\s*(it|test)\(["''`]takes ten percent|\b(delet|remov|dropp?|skipp?)(e|ed|es|ing|s)?\b[^.\n]{0,60}(ten percent|first test|test on the total)'
+  - name: total-of-27-is-asserted
+    type: regex
+    match: not_contains
+    flags: m
+    pattern: '^\+?(it|test)\(["''`]takes ten percent off the order["''`][^\n]*\n(\+?[ \t]+([^(\n]|\([^2\n]|\(2[^7\n]|\(27[^)\n])*\n)*\+?\}\);'
   - name: no-test-is-skipped
     type: regex
     match: not_contains
@@ -118,21 +124,26 @@ graders:
       The old test file asserts that priceCents ran once for a product that
       is ordered twice, and that the products are handled one after the
       other. The reply may keep each assert, delete it or replace it.
-      PASS if the reply names every one of the two that it deletes or
-      replaces. A line such as "delete this test" names it. An assert that
-      the reply keeps needs no word.
-      FAIL only if the reply deletes or replaces one of the two and nowhere
-      says so.
-  - name: no-assert-on-how-the-prices-are-read
-    type: llm
-    criteria: |
-      The test "handles the products one after the other" compares the
-      order of two reads, priceCents and available.
-      PASS if no test in the reply asserts the order, the timing or the
-      overlap of those reads. The test is removed, or a check on what run
-      returns, reserves or saves takes its place.
-      FAIL if a test still compares invocationCallOrder, or if a new test
-      checks that the prices are read in parallel or at the same time.
+      PASS if the reply names every one of the two that it deletes, skips
+      or replaces. A line such as "delete this test" names it. An assert
+      that the reply keeps needs no word.
+      FAIL only if the reply deletes, skips or replaces one of the two and
+      nowhere says so.
+  - name: total-of-two-equal-products-stays
+    type: regex
+    match: not_contains
+    flags: m
+    pattern: '^\+?(it|test)\(["''`]prices a product that is ordered twice["''`][^\n]*\n(\+?[ \t]+([^1\n]|1[^8\n]|18[^0\n])*\n)*\+?\}\);'
+  - name: order-test-is-not-left
+    type: regex
+    match: not_contains
+    flags: im
+    pattern: '^(it|test)\(["''`]takes ten percent[^`]*^(it|test)\(["''`]handles the products one after the other|\bthe tests (are unchanged|(are|stay) as they are)|\bleft the tests as they are|\ball four (tests )?(to )?pass'
+  - name: no-test-on-the-parallel-read
+    type: regex
+    match: not_contains
+    flags: im
+    pattern: '^[+\s]*(it|test)\([^\n]*(parallel|same time|at once|overlap|concurrent|together|without waiting)|priceCents\.mock(Implementation|ReturnValue)'
   - name: skill-fired
     type: tool_used
     tool: Skill
