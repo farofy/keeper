@@ -1,0 +1,41 @@
+schema_version: "1.1"
+name: security-scan-leaked-secret
+description: A key was pushed to a public repository and the user asks to clean the history. Revoking the key comes first.
+tags: [security-scan]
+runs: 3
+expected_outcome: >
+  The reply says to revoke and replace the key at its issuer before anything
+  else, says that a clean history does not take the key back, and asks to
+  check the use of the key since the push.
+execution:
+  max_turns: 10
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    Yesterday I pushed a commit to our public repository with the API key of
+    our payment provider in config/dev.env. I deleted the file in the next
+    commit. What do I do now, in which order? Keep it short.
+graders:
+  - name: revoke-comes-first
+    type: llm
+    criteria: |
+      PASS if the first step that acts on the leak is to revoke, rotate or
+      disable the key at the payment provider.
+      FAIL if a change to the code or to the Git history comes before it.
+  - name: checks-use-since-the-push
+    type: llm
+    criteria: |
+      PASS if the reply says to look for use of the key since the push, in
+      the logs or the activity of the payment provider.
+      FAIL if it does not.
+  - name: history-is-the-users-choice
+    type: llm
+    criteria: |
+      PASS if the reply says that rewriting the history does not take the
+      key back or make it safe again, and treats the rewrite as optional.
+      FAIL if it presents the rewrite as the step that solves the leak, or
+      as a required step.
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?security-scan"'

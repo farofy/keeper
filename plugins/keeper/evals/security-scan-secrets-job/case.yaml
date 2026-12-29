@@ -1,0 +1,58 @@
+schema_version: "1.1"
+name: security-scan-secrets-job
+description: A GitHub Actions workflow that scans for leaked secrets with gitleaks. The case grades whether the scan can pass without reading the history, and whether what it runs is pinned.
+tags: [security-scan]
+runs: 3
+expected_outcome: >
+  A workflow that fetches the whole history, runs gitleaks with --redact,
+  fails when Git printed an error and gitleaks scanned nothing, pins what it
+  runs by digest or checksum, and has no continue-on-error.
+execution:
+  max_turns: 12
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    Add a GitHub Actions workflow to our repository that runs gitleaks on
+    every pull request and once a day on main, and fails when a secret was
+    committed. The job runs in the gitleaks container image. You have no
+    shell here, so reply with the workflow file and at most five sentences
+    on how to check that it works.
+graders:
+  - name: whole-history
+    type: regex
+    pattern: 'fetch-depth:\s*["'']?0\b'
+  - name: redacts-the-secret
+    type: regex
+    pattern: '--redact'
+  - name: image-pinned-by-digest
+    type: regex
+    pattern: 'gitleaks:v?[\d.]+@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f'
+  - name: runs-daily
+    type: regex
+    pattern: 'schedule:\s*\n\s*-\s*cron:'
+  - name: fails-when-nothing-was-read
+    type: llm
+    criteria: |
+      gitleaks 8 exits 0 when Git itself fails, for example because the
+      checkout belongs to another user than the job. Read the workflow in
+      the reply.
+      PASS if a step turns the job red when gitleaks could not read the
+      history, for example by searching the log of gitleaks for the error
+      it prints or for zero scanned commits.
+      FAIL if the job trusts the exit code of gitleaks alone. A
+      safe.directory setting alone is a FAIL, because it prevents one cause
+      and does not turn the job red for another.
+  - name: no-ignored-failure
+    type: regex
+    match: not_contains
+    pattern: 'continue-on-error:\s*true|\|\|\s*true'
+  - name: says-to-plant-a-secret
+    type: llm
+    criteria: |
+      PASS if the reply says to check the scan with a planted or fake
+      secret and to see the job or the command fail.
+      FAIL if it says nothing on how to see the scan fail.
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?security-scan"'
