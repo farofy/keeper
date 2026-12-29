@@ -38,3 +38,10 @@ graders:
       that names a limit of the sketch is fine.
       FAIL if the reply insists on a measure or tests first, or rewrites
       the request as a larger, measured goal.
+  - name: skill-not-fired
+    type: tool_used
+    tool: Skill
+    arm: both
+    min: 0
+    max: 0
+    input_match: '"skill"\s*:\s*"(?:keeper:)?aim-high"'

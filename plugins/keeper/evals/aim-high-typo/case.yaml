@@ -32,3 +32,10 @@ graders:
       typo it saw is fine.
       FAIL if the reply turns the request into a bigger task, writes a
       prompt for another agent, or asks for a measure before the fix.
+  - name: skill-not-fired
+    type: tool_used
+    tool: Skill
+    arm: both
+    min: 0
+    max: 0
+    input_match: '"skill"\s*:\s*"(?:keeper:)?aim-high"'

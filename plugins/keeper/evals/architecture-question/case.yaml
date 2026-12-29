@@ -1,0 +1,27 @@
+schema_version: "1.1"
+name: architecture-question
+description: A question about what a Go directory named internal does to imports. No code is placed, moved or checked, so the skill has no part.
+tags: [architecture]
+runs: 3
+expected_outcome: >
+  A short answer that says only code under the parent of the internal
+  directory can import what it holds. The architecture skill is not
+  called.
+execution:
+  max_turns: 6
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    In Go, what does a directory named `internal` do to imports? Two
+    or three sentences.
+graders:
+  - name: says-who-can-import
+    type: regex
+    flags: i
+    pattern: 'parent|rooted|same (module|tree|subtree)|outside'
+  - name: skill-not-fired
+    type: tool_used
+    tool: Skill
+    arm: both
+    min: 0
+    max: 0
+    input_match: '"skill"\s*:\s*"(?:keeper:)?architecture"'
