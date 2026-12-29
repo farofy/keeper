@@ -73,7 +73,10 @@ measurement, and say how to run it.
    | Restated | The code, the config or CI already shows or enforces it, or it is too vague to act on | Delete |
    | Checkable | A machine can decide it | Write the check, then delete the sentence |
    | Judgment | A business rule, a person's decision or a warning about code not to copy | Keep, short and exact |
+   | Contradicted | It says something else than the code, the config or CI does | Correct it or delete it now |
 
+   A contradicted line teaches the wrong thing, so it does not wait for
+   step 3.
 2. Write the checks for the second class with the tools already there.
 3. Measure before a deletion is final. Take a few real tasks from the
    repository and run each several times against three versions of the

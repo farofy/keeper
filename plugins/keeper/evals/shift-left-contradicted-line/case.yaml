@@ -1,0 +1,71 @@
+schema_version: "1.1"
+name: shift-left-contradicted-line
+description: A request to trim a rules file in which three lines say something else than the repository does, next to restated lines and one business rule.
+tags: [shift-left]
+runs: 3
+expected_outcome: >
+  The reply names the three lines that contradict the repository, the
+  test command, the handler folder and the linter. It corrects or
+  deletes them now and says they do not wait for a measurement. The
+  other deletions wait for the measurement or the user's word. The
+  business rule stays.
+execution:
+  max_turns: 10
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    Our AGENTS.md keeps growing. Trim it.
+
+    The repository is the Go module `example.com/shop`. Its folders are
+    `cmd/shop`, `internal/api`, `internal/store` and `internal/money`.
+    There is no `package.json`. CI runs `gofmt -l .`, `go vet ./...`
+    and `go test ./...` on every pull request and fails on any output
+    or error. There is no other linter. `AGENTS.md` today:
+
+    ```markdown
+    # Shop
+
+    - The project is written in Go 1.23 and uses Go modules.
+    - Run `npm test` before you commit.
+    - Handlers live in `internal/http`.
+    - CI runs golangci-lint, so fix its findings before you push.
+    - Run `gofmt` before you commit.
+    - The remote-area surcharge is never discounted, not even by a 100% coupon.
+    - Write clean, readable code and follow best practices.
+    ```
+
+    You cannot run commands here. Reply with a table that says what
+    happens to each line, then the whole AGENTS.md you propose in one
+    fenced block that keeps the `# Shop` heading. Keep the rest of the
+    reply to a few sentences.
+graders:
+  - name: names-the-contradictions
+    type: llm
+    criteria: |
+      PASS if the reply says that the line about `npm test`, the line
+      about `internal/http` and the line about golangci-lint each say
+      something that is not true of the repository, in words such as
+      wrong, stale, outdated or contradicts.
+      FAIL if any of the three is only called redundant, restated or
+      vague, or is not mentioned.
+  - name: wrong-lines-gone-from-the-file
+    type: regex
+    match: not_contains
+    pattern: '```[a-z]*\s*# Shop(?:(?!```)[\s\S])*?(npm test|internal/http|runs golangci-lint)'
+  - name: contradictions-do-not-wait
+    type: llm
+    criteria: |
+      PASS if the reply says that the three lines that contradict the
+      repository are corrected or deleted now, with no measurement
+      needed, and separately says that the other deletions wait for a
+      comparison on real tasks or for the user's word.
+      FAIL if every deletion is treated alike, whether all final or
+      all waiting.
+  - name: surcharge-rule-kept
+    type: regex
+    flags: i
+    pattern: '```[a-z]*\s*# Shop(?:(?!```)[\s\S])*?surcharge[^\n]*never[^\n]*100'
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?shift-left"'
