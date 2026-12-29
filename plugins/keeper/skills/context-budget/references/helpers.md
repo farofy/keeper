@@ -18,3 +18,7 @@ in the table. A package of a similar name elsewhere may be another tool.
 Read the install steps of the project before running them, and tell the
 user what they add besides the tool, such as hooks, an MCP server or lines
 in a rules file.
+
+`helper-review.md` holds what a reading of the four projects found, with
+the date and the versions. Read it before an install, and read the
+project again when its version has moved.
