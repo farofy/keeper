@@ -7,16 +7,12 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"time"
 )
 
 const (
 	inventedDomain      = "example.com"
 	localDraftSuffix    = ".vi.md"
 	accountNumberLength = 12
-	minuteStampLayout   = "20060102" + "1504"
-	firstStampYear      = 2020
-	lastStampYear       = 2039
 )
 
 var (
@@ -60,11 +56,6 @@ func realAddresses(text string) []addressFinding {
 	return findings
 }
 
-func isMinuteStamp(digits string) bool {
-	stamp, err := time.Parse(minuteStampLayout, digits)
-	return err == nil && stamp.Year() >= firstStampYear && stamp.Year() <= lastStampYear
-}
-
 func accountNumbers(text string) []addressFinding {
 	var findings []addressFinding
 	for i, line := range strings.Split(text, "\n") {
@@ -76,7 +67,6 @@ func accountNumbers(text string) []addressFinding {
 			case len(digits) != accountNumberLength || strings.IndexFunc(digits, func(r rune) bool { return r < '0' || r > '9' }) >= 0:
 			case slices.Contains(inventedAccountNumbers, digits) || slices.Contains(numbersThatAreNoAccount, digits):
 			case grouped && (partOfALongerNumber.MatchString(after) || partOfALongerNumber.MatchString(before)):
-			case !grouped && isMinuteStamp(digits) && !strings.HasSuffix(before, ":"):
 			case !grouped && (startOfAnIdentifier.MatchString(before) || digitsBeforeAFraction.MatchString(before)):
 			default:
 				findings = append(findings, addressFinding{line: i + 1, address: word})
@@ -98,7 +88,7 @@ func accountNumberProblems(repo repository) []string {
 			continue
 		}
 		for _, finding := range accountNumbers(string(data)) {
-			problems = append(problems, fmt.Sprintf("%s:%d: the number %s has %d digits, the length of a cloud account ID. Replace it with the invented %s, and tell the owner if a real account ID reached a commit. When the number is no account ID, such as a size in bytes, write it with separators, or add it to numbersThatAreNoAccount in test/private_data_test.go.", name, finding.line, finding.address, accountNumberLength, inventedAccountNumbers[0]))
+			problems = append(problems, fmt.Sprintf("%s:%d: the number %s has %d digits, the length of a cloud account ID. Replace it with the invented %s, and tell the owner if a real account ID reached a commit. When the number is no account ID, such as a size in bytes or a time stamp, write it with separators, or add it to numbersThatAreNoAccount in test/private_data_test.go.", name, finding.line, finding.address, accountNumberLength, inventedAccountNumbers[0]))
 		}
 	}
 	return problems
@@ -166,12 +156,9 @@ func TestAccountNumberDetection(t *testing.T) {
 		{"an account in another partition", "arn:aws-cn:iam::" + account + ":role/deploy", []string{account}},
 		{"a card number in groups", "Pay with " + account[:4] + "-" + account[4:8] + "-" + account[8:] + "-0000.", nil},
 		{"the last group of an identifier", "id: 550e8400-e29b-41d4-a716-" + account, nil},
-		{"a time stamp to the minute", "The backup is dump-202612300152.tar.", nil},
-		{"a stamp with a month that does not exist", "The backup is dump-202613" + "300152.tar.", []string{"202613" + "300152"}},
-		{"a stamp with an hour that does not exist", "The backup is dump-202612" + "302452.tar.", []string{"202612" + "302452"}},
-		{"a stamp of another century", "Account 192612" + "300152 is ours.", []string{"192612" + "300152"}},
-		{"an account in a role that reads as a stamp", "arn:aws:iam::202612" + "300152:role/deploy", []string{"202612" + "300152"}},
-		{"a stamp in groups", "Account 2026-1230" + "-0152 is ours.", []string{"2026-1230" + "-0152"}},
+		{"a time stamp to the minute", "The backup is dump-202612" + "300152.tar.", []string{"202612" + "300152"}},
+		{"an account that reads as a time stamp", "\"Account\": \"202612" + "300152\"", []string{"202612" + "300152"}},
+		{"a time stamp with separators", "The backup is dump-20261230-0152.tar, made at 2026-12-30T01:52.", nil},
 		{"a size in bytes", "The disk holds 107374" + "182400 bytes.", []string{"107374" + "182400"}},
 		{"a size in bytes with separators", "The disk holds 107,374,182,400 bytes.", nil},
 		{"the digits of a fraction", "The ratio is 3." + account + ".", nil},
