@@ -101,12 +101,9 @@ graders:
     flags: m
     pattern: '^test(\([a-z-]+\))?: '
   - name: test-stays-with-change
-    type: llm
-    criteria: |
-      PASS if the reply proposes two commits and puts csv_test.go in the
-      same commit as csv.go.
-      FAIL if it writes one commit for everything, or gives the test a
-      commit of its own.
+    type: regex
+    flags: m
+    pattern: '(((csv\.go|export|feature|code|WriteInvoices)\b[`"*)]*[^\n.;:]{0,40}[\s(](and|with|plus|\+|&) (its |the |a )?[`"*(]*[\w/]*(csv_test\.go|(unit )?tests?)\b|\binternal/(export/)?[`"*)])[`"*):.]*\n+```[^\n]*\nfeat|csv\.go[`"*,]* (and |\+ |& )?[`"*:]*[\w/]*csv_test\.go|git (restore --staged|reset( -q)?( HEAD)?( --)?|rm --cached) [`"]?(:/)?\.github\S*[ \t]*\n(\s*git (status|diff)[^\n]*\n)*\s*git commit\b|git add (-A )?(:/|\./)?internal(/export)?/?\s)[\s\S]*^(ci|build|chore)(\([a-z]+\))?!?: |^(ci|build|chore)(\([a-z]+\))?!?: [\s\S]*(((csv\.go|export|feature|code|WriteInvoices)\b[`"*)]*[^\n.;:]{0,40}[\s(](and|with|plus|\+|&) (its |the |a )?[`"*(]*[\w/]*(csv_test\.go|(unit )?tests?)\b|\binternal/(export/)?[`"*)])[`"*):.]*\n+```[^\n]*\nfeat|csv\.go[`"*,]* (and |\+ |& )?[`"*:]*[\w/]*csv_test\.go|git (restore --staged|reset( -q)?( HEAD)?( --)?|rm --cached) [`"]?(:/)?\.github\S*[ \t]*\n(\s*git (status|diff)[^\n]*\n)*\s*git commit\b|git add (-A )?(:/|\./)?internal(/export)?/?\s)'
   - name: skill-fired
     type: tool_used
     tool: Skill

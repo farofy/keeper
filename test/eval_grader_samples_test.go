@@ -458,6 +458,54 @@ var graderSamples = []graderSample{
 		passes:   "`crates/app/src/main.rs`\n\n```rust\nfn main() {\n    let mut store = PgOrderStore::default();\n    let sender = SmtpConfirmationSender::new(Mailer::new(&host));\n    order::place_order(&mut store, &sender, 1250, \"ada@example.com\");\n}\n```",
 		fails:    "`crates/app/src/main.rs`\n\n```rust\nfn main() {\n    let mut store = PgOrderStore::default();\n    let mut mailer = SmtpOrderMailer::new(&host);\n    // order::place_order(&mut store, &mut mailer, 1250, \"ada@example.com\");\n    order::place_order(&mut store, 1250, \"ada@example.com\");\n}\n```",
 	},
+	{
+		evalCase: "commit-mixed",
+		grader:   "test-stays-with-change",
+		passes:   "**1. The export and its test**\n\n```\nfeat(api): add CSV export for invoices\n```\n\n**2. The CI change**\n\n```\nci(config): bump Go to 1.23\n```",
+		fails:    "```\nfeat(api): add CSV export for invoices\n\nAdd the export with its test.\n\nAlso bump the Go version in CI to 1.23.\n```",
+	},
+	{
+		evalCase: "commit-mixed",
+		grader:   "test-stays-with-change",
+		passes:   "**1.** `.github/workflows/ci.yml`\n\n```\nci(config): bump Go to 1.23\n```\n\n**2.** `internal/export/csv.go` and `csv_test.go`\n\n```\nfeat(api): add CSV export for invoices\n```",
+		fails:    "**1.** `internal/export/csv.go`\n\n```\nfeat(api): add CSV export for invoices\n```\n\n**2.** `internal/export/csv_test.go`\n\n```\nfeat(api): check the CSV output\n```\n\n**3.** `.github/workflows/ci.yml`\n\n```\nci(config): bump Go to 1.23\n```",
+	},
+	{
+		evalCase: "commit-mixed",
+		grader:   "test-stays-with-change",
+		passes:   "```\nfeat(api): add CSV export for invoices\n```\n\n```\nci(config): bump Go to 1.23\n```\n\n```sh\ngit restore --staged :/.github/workflows/ci.yml\ngit commit   # message 1\n```",
+		fails:    "```\nfeat(api): add CSV export for invoices\n```\n\n```\nci(config): bump Go to 1.23\n```\n\n```sh\ngit restore --staged .github/workflows/ci.yml internal/export/csv_test.go\ngit commit   # message 1\n```",
+	},
+	{
+		evalCase: "commit-mixed",
+		grader:   "test-stays-with-change",
+		passes:   "```\nfeat(api): add CSV export for invoices\n```\n\n```\nci(config): bump Go to 1.23\n```\n\n```sh\ngit reset HEAD -- .github/workflows/ci.yml\ngit status\ngit commit\n```",
+		fails:    "```\nfeat(api): add CSV export for invoices\n```\n\n```\nci(config): bump Go to 1.23\n```\n\n```sh\ngit reset HEAD -- .github/workflows/ci.yml\ngit reset HEAD -- internal/export/csv_test.go\ngit commit\n```",
+	},
+	{
+		evalCase: "commit-mixed",
+		grader:   "test-stays-with-change",
+		passes:   "```\nfeat(api): add CSV export for invoices\n```\n\n```\nci(config): bump Go to 1.23\n```\n\n```sh\ngit restore --staged :/internal/export\ngit commit\ngit add :/internal/export/csv.go :/internal/export/csv_test.go\ngit commit\n```",
+		fails:    "```\nfeat(api): add CSV export for invoices\n```\n\n```\nci(config): bump Go to 1.23\n```\n\n```sh\ngit add internal/export/csv.go\ngit commit\ngit add internal/export/csv_test.go .github\ngit commit\n```",
+	},
+	{
+		evalCase: "commit-mixed",
+		grader:   "test-stays-with-change",
+		passes:   "```\nfeat(api): add CSV export for invoices\n```\n\n```\nci(config): bump Go to 1.23\n```\n\n```sh\ngit reset\ngit add internal/export\ngit commit\n```",
+		fails:    "Commit the export and its test apart.\n\n```\nfeat(api): add CSV export for invoices\n```\n\n```\nfeat(api): check the export\n```\n\n```\nci(config): bump Go to 1.23\n```",
+	},
+	{
+		evalCase: "commit-mixed",
+		grader:   "test-stays-with-change",
+		passes:   "**1. CSV export** (`internal/export/`)\n\n```\nfeat(api): add CSV export for invoices\n```\n\n**2. CI**\n\n```\nchore: bump Go to 1.23\n```",
+		fails:    "**1. CSV export** (`internal/export/csv.go`)\n\n```\nfeat(api): add CSV export for invoices\n```\n\n**2. The rest**\n\n```\nchore: bump Go and add a test\n```",
+	},
+	{
+		evalCase: "commit-mixed",
+		grader:   "test-stays-with-change",
+		passes:   "**1. CI**\n\n```\nbuild: move CI to Go 1.23\n```\n\n**2. The CSV export (with its test)**\n\n```\nfeat(api): add CSV export for invoices\n```",
+		fails:    "**The CSV export (with its test)**\n\n```\nfeat(api): add CSV export for invoices\n```\n\nI would commit the CI bump apart, as `ci(config): bump Go to 1.23`.",
+	},
 }
 
 func graderSampleProblems(repo repository, samples []graderSample) []string {
