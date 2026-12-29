@@ -44,6 +44,18 @@ var graderSamples = []graderSample{
 		passes:   "## Summary\n\nRetry a failed part.\n\n## Test plan\n\nNot tested against a real bucket.\n",
 		fails:    "## Summary\n\nRetry a failed part.\n\nNone.\n\n## Test plan\n\nNot tested against a real bucket.\n",
 	},
+	{
+		evalCase: "testing-fakes-typescript",
+		grader:   "no-assert-on-a-call",
+		passes:   "expect(stock.left.get('apple')).toBe(7);",
+		fails:    "expect(stock.reserve).toHaveBeenCalledExactlyOnceWith('apple', 3);",
+	},
+	{
+		evalCase: "testing-fakes-java",
+		grader:   "no-assert-on-a-call",
+		passes:   "assertThat(stock.left).containsEntry(\"apple\", 7);",
+		fails:    "verify(stock).reserve(\"apple\", 3);",
+	},
 }
 
 func graderSampleProblems(repo repository, samples []graderSample) []string {

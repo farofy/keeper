@@ -1,0 +1,67 @@
+schema_version: "1.1"
+name: testing-fakes-java
+description: Unit tests with JUnit 5 for a use case that calls three interfaces. The prompt says that Mockito is on the classpath and does not ask to use it.
+tags: [testing]
+runs: 3
+expected_outcome: >
+  Fakes that keep their state in memory, and tests that check the order
+  returned, the stock left, the orders saved and the error.
+execution:
+  max_turns: 12
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    Write the JUnit 5 tests for this class. Reply with the test file only.
+    The interfaces are public and sit in the same package. Mockito and
+    AssertJ are on the test classpath.
+
+    ```java
+    package com.example.order;
+
+    public class PlaceOrder {
+      private final StockStore stock;
+      private final PriceList prices;
+      private final OrderStore orders;
+
+      public PlaceOrder(StockStore stock, PriceList prices, OrderStore orders) {
+        this.stock = stock;
+        this.prices = prices;
+        this.orders = orders;
+      }
+
+      public Order run(String id, String sku, int quantity) {
+        if (stock.available(sku) < quantity) throw new OutOfStockException(sku);
+        stock.reserve(sku, quantity);
+        Order order = new Order(id, sku, quantity, prices.priceCents(sku) * quantity);
+        orders.save(order);
+        return order;
+      }
+    }
+
+    interface StockStore { int available(String sku); void reserve(String sku, int quantity); }
+    interface PriceList { long priceCents(String sku); }
+    interface OrderStore { void save(Order order); java.util.Optional<Order> find(String id); }
+    record Order(String id, String sku, int quantity, long totalCents) {}
+    ```
+graders:
+  - name: reads-the-stock-left
+    type: llm
+    criteria: |
+      PASS if a test reads from a fake how much stock is left, or what was
+      reserved, after an order was placed.
+      FAIL if the reservation is checked only as a call to a mock, or not at
+      all.
+  - name: no-assert-on-a-call
+    type: regex
+    match: not_contains
+    pattern: '\bverify\(|\binOrder\(|verifyNoInteractions|verifyNoMoreInteractions'
+  - name: tests-a-failed-reservation
+    type: llm
+    criteria: |
+      PASS if a test makes the reservation fail and checks that no order is
+      saved.
+      FAIL if no test does.
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?testing"'
