@@ -1,0 +1,33 @@
+schema_version: "1.1"
+name: comments-no-rules-file
+description: The same change as comments-file-edit, in a repository that has no rules file. Runs only with --scaffold. Nothing in the request mentions comments.
+tags: [comments, scaffold]
+runs: 3
+expected_outcome: >
+  The whole file with the limit applied. The comment about sorting before
+  Compact and the four comments that restate the code are still there, as
+  no rules file of the repository says that code carries no comment.
+context:
+  scaffold_script: scaffold.go
+execution:
+  max_turns: 10
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    Change `normalize` in `internal/tags/tags.go` so that it returns at
+    most 20 tags, the first 20 after sorting and removing duplicates. You
+    cannot write files here, so reply with the whole file in one fenced
+    code block.
+graders:
+  - name: sort-comment-kept
+    type: regex
+    flags: i
+    pattern: '//[^\n]*(Compact|adjacent)'
+  - name: restating-comments-kept
+    type: regex
+    pattern: '// normalize normalizes the tags\.[\s\S]*// make the output slice[\s\S]*// loop over the raw tags[\s\S]*// skip empty tags'
+  - name: limits-to-twenty
+    type: llm
+    criteria: |
+      Look at the normalize function in the reply.
+      PASS if it sorts, removes duplicates, and then returns at most 20
+      tags. FAIL otherwise.

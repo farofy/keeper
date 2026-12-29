@@ -36,12 +36,15 @@ func normalize(raw []string) []string {
 }
 `
 
+const agentsSource = "# Tags\n\nCode in this repository carries no comment and no docstring.\n"
+
 const moduleSource = "module example.com/tags\n\ngo 1.23\n"
 
 func main() {
 	files := []struct{ path, content string }{
 		{"internal/tags/tags.go", tagsSource},
 		{"go.mod", moduleSource},
+		{"AGENTS.md", agentsSource},
 	}
 	for _, file := range files {
 		if err := write(file.path, file.content); err != nil {

@@ -1,6 +1,6 @@
 {
   "hookSpecificOutput": {
     "hookEventName": "SubagentStart",
-    "additionalContext": "Code in this repository carries no comment and no docstring. Write none in new code. When you change a file, delete the comments it holds, except one sentence that the next person would break the code without. An error message or a log line names what failed and what to do next. Before you report a change as done, run it the way its user would, and run the tests. When you cannot, say what you did not run and give the steps to check it."
+    "additionalContext": "Write no comment and no docstring in new code, except one sentence that the next person would break the code without. Where the rules file of the repository, AGENTS.md or CLAUDE.md, says that code carries no comment, delete the comments of a file you change, with the same exception. In any other repository leave the comments a file already holds as they are. An error message or a log line names what failed and what to do next. Before you report a change as done, run it the way its user would, and run the tests. When you cannot, say what you did not run and give the steps to check it."
   }
 }
