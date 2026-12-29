@@ -63,6 +63,7 @@ core-allows = ["thiserror"]
 | Features depend on each other in a circle through their adapters | The layout test | `these features depend on each other in a circle` |
 | An adapter names several `core` crates and its name starts with none of them | The layout test | `the adapter depends on several core crates` |
 | A crate has no kind | The layout test | `the crate has no kind` |
+| No member of the workspace is a `feature` or a `core` crate | The layout test | `so the test checked nothing` |
 | An item is `pub` and no other crate can reach it | The `unreachable_pub` lint | ``unreachable `pub` item`` |
 
 The compiler suggests `cargo add` for the first break. Do not follow it
@@ -74,17 +75,26 @@ in a `shared` crate.
 ### The layout test
 
 Copy `assets/rust/layout.rs` to `crates/app/tests/layout.rs`.
-`cargo test --workspace` runs it. It uses the standard library alone and
-reads `crates/*/Cargo.toml` as text. Each message of the test ends with
-what to do.
+`cargo test --workspace` runs it. It uses the standard library alone. It
+runs `cargo metadata --no-deps --offline` and reads the members of the
+workspace from the answer, so it sees what cargo sees. Each message of
+the test ends with what to do.
 
+- Every member of the workspace is read, wherever its folder lies, so
+  `crates/billing/core` and `tools/db` are checked and each needs a
+  kind. A crate that is no member counts as outside the workspace. A
+  crate of tools, such as `xtask`, takes the kind `app`. No rule holds
+  what an `app` crate depends on, and no other crate may depend on it.
+- It fails when it finds no `feature` and no `core` crate, because it
+  then checked nothing.
+- It fails with the message of cargo when cargo refuses a manifest.
 - It reads `[dependencies]` and the dependencies of a target. It leaves
   `[dev-dependencies]` and `[build-dependencies]` alone, so the tests of
   a `core` crate may use an adapter.
-- It reads a dependency written on one line, as a table and under another
-  name with `package`. It does not see a rename made in
-  `[workspace.dependencies]`.
-- A crate outside `crates/` counts as outside the workspace.
+- A dependency under another name counts by the name of its package,
+  also when `[workspace.dependencies]` makes the rename.
+- It prints each circle once, by the shortest way round, so a listed
+  circle does not hide a new one.
 - An adapter belongs to the `core` crate it names. When it names
   several, it belongs to the one its own name starts with, so
   `order-pricing` is an adapter of `order`.
@@ -176,7 +186,8 @@ disallowed-methods = [
 A `clippy.toml` inside one crate holds for that crate alone. The layout
 test reads manifests, so it cannot see a `core` crate that reads a file
 or opens a socket through the standard library. A `clippy.toml` in the
-`core` crate holds that, for the functions and types it lists:
+`core` crate holds that, for the functions and types it lists. A
+`shared` crate does no IO either and takes the same file:
 
 ```toml
 disallowed-methods = [
