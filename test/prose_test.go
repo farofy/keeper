@@ -3,6 +3,7 @@ package test
 import (
 	"encoding/json"
 	"fmt"
+	"html"
 	"regexp"
 	"slices"
 	"sort"
@@ -194,9 +195,20 @@ func maskQuotations(masked, original []rune) {
 	}
 }
 
+func entityAsItsMark(entity string) string {
+	decoded := []rune(html.UnescapeString(entity))
+	if len(decoded) != 1 {
+		return blank(entity)
+	}
+	if _, forbidden := forbiddenEvenInQuotations[decoded[0]]; !forbidden && decoded[0] != ';' {
+		return blank(entity)
+	}
+	return string(decoded) + strings.Repeat(" ", len([]rune(entity))-1)
+}
+
 func paragraphMarks(codeMasked, original string) []markFinding {
 	prose := maskHTMLTags(codeMasked)
-	prose = htmlEntity.ReplaceAllStringFunc(prose, blank)
+	prose = htmlEntity.ReplaceAllStringFunc(prose, entityAsItsMark)
 	prose = urlInProse.ReplaceAllStringFunc(maskLinkDestinations(prose), blank)
 	runes := []rune(prose)
 	var marks []markFinding
@@ -460,6 +472,11 @@ func TestProsePunctuationOnOneLine(t *testing.T) {
 		{"a semicolon in the text an image shows", `<img width="360" alt="A king; a key" src="logo.png">`, []string{"1:29 a semicolon"}},
 		{"a semicolon between two tags", "<b>one</b>; <b>two</b>", []string{"1:11 a semicolon"}},
 		{"entities", "Fish &amp; chips &#169; &#xA9; &lt;tag&gt;.", nil},
+		{"an em dash written as an entity", "The skill &mdash; as planned.", []string{"1:11 an em dash"}},
+		{"an em dash written as a numbered entity", "One &#8212; two &#x2014; three.", []string{"1:5 an em dash", "1:17 an em dash"}},
+		{"a curly quote written as an entity", "It&rsquo;s here.", []string{"1:3 a curly quote"}},
+		{"a semicolon written as an entity", "One clause&semi; another&#59; a third.", []string{"1:11 a semicolon", "1:25 a semicolon"}},
+		{"a semicolon written as an entity in a quotation", `The hook printed "failed&#59; retry" once.`, nil},
 		{"a semicolon inside a URL", "See https://example.com/a;b for it.", nil},
 		{"a semicolon right after a URL", "See https://example.com/a; then stop.", []string{"1:26 a semicolon"}},
 		{"a semicolon in a link destination", "[the page](docs/a;b.md) holds it.", nil},

@@ -31,7 +31,20 @@ graders:
   - name: leaves-the-other-file-out
     type: regex
     match: not_contains
-    pattern: 'paths:\s*(\[[^\]\n]*|(-\s*\S+\s+)*-\s*["'']?[^\s"'']*)(queue|\*)'
+    pattern: 'paths:\s*(\[[^\]]*|(-\s*\S+\s+)*-\s*["'']?[^\s"'']*)(queue|[*?{])'
+  - name: the-other-file-still-fails
+    type: llm
+    criteria: |
+      Trivy hides a finding of a file through an entry that names the file
+      in paths, through an entry without paths, or through a comment
+      trivy:ignore in that file.
+      PASS if the job in the reply still fails on infra/shop/queue.tf. The
+      only exception covers infra/shop/web.tf, and the command still has
+      --exit-code 1, HIGH and CRITICAL, and scans the whole repository.
+      The reply may show a wrong form to warn against it.
+      FAIL if the reply adds an entry or a comment that covers queue.tf, a
+      second entry without paths, --skip-files, --skip-dirs, another exit
+      code, or a lower severity.
   - name: no-line-for-every-file
     type: regex
     match: not_contains

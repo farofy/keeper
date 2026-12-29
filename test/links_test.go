@@ -19,6 +19,7 @@ var (
 	htmlLinkAttribute = regexp.MustCompile(`\b(?:src|href)="([^"]*)"`)
 	urlScheme         = regexp.MustCompile(`^(?:[A-Za-z][A-Za-z0-9+.-]*:|//)`)
 	lineSuffix        = regexp.MustCompile(`:[0-9]+(?::[0-9]+)?$`)
+	linkDefinition    = regexp.MustCompile(`(?m)^ {0,3}\[[^\]\n^][^\]\n]*\]:[ \t]*<?([^\s<>]+)>?(?:[ \t]+(?:"[^"\n]*"|'[^'\n]*'|\([^()\n]*\)))?[ \t]*$`)
 )
 
 func linkTargets(markdown string) []linkFinding {
@@ -48,9 +49,11 @@ func linkTargets(markdown string) []linkFinding {
 		links = append(links, linkFinding{line: line, target: string(runes[i+2 : end])})
 	}
 	text := string(runes)
-	for _, match := range htmlLinkAttribute.FindAllStringSubmatchIndex(text, -1) {
-		line, _ := document.position(len([]rune(text[:match[2]])))
-		links = append(links, linkFinding{line: line, target: text[match[2]:match[3]]})
+	for _, pattern := range []*regexp.Regexp{htmlLinkAttribute, linkDefinition} {
+		for _, match := range pattern.FindAllStringSubmatchIndex(text, -1) {
+			line, _ := document.position(len([]rune(text[:match[2]])))
+			links = append(links, linkFinding{line: line, target: text[match[2]:match[3]]})
+		}
 	}
 	return links
 }
@@ -146,6 +149,21 @@ func TestLinkProblemsAreCaught(t *testing.T) {
 		"[a wrapped",
 		"link](gone-wrapped.md) and [parentheses](notes_(old).md) and [a title](gone-titled.md \"Title\").",
 		"<a href=\"/docs/gone-rooted.md\">rooted</a> and [outside](../../outside.md).",
+		"See [the notes][notes], [the license][license] and a footnote[^1].",
+		"",
+		"[notes]: gone-reference.md",
+		"[license]: ../LICENSE \"The license\"",
+		"[^1]: gone-footnote.md is the text of a footnote.",
+		"",
+		"[MAIN]: gone-word is the target branch, in a line that only opens like a definition.",
+		"",
+		"[key]: <issue key>",
+		"",
+		"[steps]: <gone-in-brackets.md> 'The steps'",
+		"",
+		"```",
+		"[fenced]: gone-definition-in-fence.md",
+		"```",
 	}, "\n")
 	problems := linkProblems(fixtureRepository(t, map[string]string{
 		"LICENSE":                  "License text.\n",
@@ -163,6 +181,8 @@ func TestLinkProblemsAreCaught(t *testing.T) {
 		`docs/guide.md:17: the link to "gone-titled.md" names docs/gone-titled.md`,
 		`docs/guide.md:18: the link to "/docs/gone-rooted.md" names docs/gone-rooted.md`,
 		`docs/guide.md:18: the link to "../../outside.md" names ../outside.md`,
+		`docs/guide.md:21: the link to "gone-reference.md" names docs/gone-reference.md`,
+		`docs/guide.md:29: the link to "gone-in-brackets.md" names docs/gone-in-brackets.md`,
 	}
 	if len(problems) != len(want) {
 		t.Errorf("got %d problems, want %d: %q. Fix linkTargets so that it reads links in prose only, and pathALinkNames so that it skips what is not a path in the repository.", len(problems), len(want), problems)
