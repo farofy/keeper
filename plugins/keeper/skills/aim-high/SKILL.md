@@ -1,6 +1,6 @@
 ---
 name: aim-high
-description: Rewrites a task for a coding agent into an ambitious goal that a machine can check, with a target far past the request, a measure and guardrails. Use when asked to write or improve a prompt for performance, code cleanup, reliability or a large refactor, when told to go all the way, or when asked to try several approaches side by side. Not for a small, clear change, an urgent hotfix or an early experiment.
+description: Rewrites a task for a coding agent into an ambitious goal that a machine can check, with a target far past the request, a measure and guardrails. Use when asked to write or improve a prompt for performance, code cleanup or a large refactor, when told to go all the way, or when asked to try several approaches side by side. Not for a small, clear change, an urgent hotfix or an early experiment.
 ---
 
 # Aim high

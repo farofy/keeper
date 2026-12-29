@@ -1,8 +1,8 @@
 # A parallel split
 
-When a job has parts that can be done apart, several subagents finish it
-sooner than one agent working down a list. The aim here is speed. Picking
-the best of several approaches is the other mode, in `variants.md`.
+When a job has parts that can be done apart, several subagents can work
+on them at the same time. The aim here is speed. Picking the best of
+several approaches is the other mode, in `variants.md`.
 
 Two parts are independent when neither needs the other's result, they
 edit no file in common, and they do not have to land in one change. Parts
