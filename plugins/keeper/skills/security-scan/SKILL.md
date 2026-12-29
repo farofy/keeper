@@ -71,10 +71,27 @@ A High or Critical finding with no fix yet still fails, so
 
 | Tool | Where the exception goes |
 |---|---|
-| Trivy, a vulnerability | `.trivyignore` in the folder the command runs in, with the ticket and the reason on the line above: `CVE-2026-1234 exp:2026-12-31`. The finding fails the build again after that date |
-| Trivy, a configuration finding | `.trivyignore.yaml`, under `misconfigurations`, with `id`, `paths`, `expired_at` and the ticket in `statement`. Trivy reads this file only with `--ignorefile .trivyignore.yaml`. A line in `.trivyignore` turns the finding off in every file |
+| Trivy, a vulnerability | `.trivyignore` in the folder the command runs in, with the ticket and the reason on the line above: `CVE-2026-1234 exp:2026-12-31`. The finding fails the build again from that date on, counted in UTC |
+| Trivy, a configuration finding | An entry in `.trivyignore.yaml`, as below. A line in `.trivyignore` turns the finding off in every file |
 | Semgrep | `nosemgrep: <rule-id>` in a comment on the line, with the ticket. This comment stays in a repository that otherwise carries none |
 | gitleaks | The fingerprint of the finding in `.gitleaksignore`, for a false positive or for a secret that its issuer has already revoked |
+
+```yaml
+misconfigurations:
+  - id: AWS-0028
+    paths:
+      - runner/instance.tf
+    expired_at: 2026-12-31
+    statement: ABC-123, the old agent cannot read IMDSv2
+```
+
+- `paths` holds the one file, written as the report prints it, with no
+  `*`. An entry without `paths`, or with that key misspelled, turns the
+  finding off in every file and prints no warning.
+- `expired_at` has no quotes. With quotes Trivy stops with an error. The
+  finding fails the build again from that date on, counted in UTC.
+- Trivy reads this file only with `--ignorefile .trivyignore.yaml`.
+- Run the scan again and check that only the finding of that file is gone.
 
 ## A leaked secret
 
