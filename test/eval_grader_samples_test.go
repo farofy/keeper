@@ -195,6 +195,24 @@ var graderSamples = []graderSample{
 		fails:    "git commit -m \"Merge\"",
 	},
 	{
+		evalCase: "security-scan-secrets-job",
+		grader:   "reads-merge-commits",
+		passes:   "--log-opts \"-m --full-history HEAD\"",
+		fails:    "--log-opts=\"--full-history --cc HEAD\"",
+	},
+	{
+		evalCase: "security-scan-secrets-job",
+		grader:   "names-the-place-of-a-finding",
+		passes:   "gitleaks git \\\n    --redact \\\n    --verbose \\\n    .",
+		fails:    "gitleaks git --redact .\n\nAdd --verbose to see the file.",
+	},
+	{
+		evalCase: "security-scan-password-in-output",
+		grader:   "turns-the-encryption-on",
+		passes:   "Set `storage_encrypted` to `true` on line 7.",
+		fails:    "Add `#trivy:ignore:AWS-0080` above the resource and leave storage_encrypted as it is.",
+	},
+	{
 		evalCase: "testing-broken-by-refactor",
 		grader:   "total-is-not-moved",
 		passes:   "expect(order.totalCents).toBe(27);",
