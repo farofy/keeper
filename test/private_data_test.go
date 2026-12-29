@@ -7,12 +7,16 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 )
 
 const (
 	inventedDomain      = "example.com"
 	localDraftSuffix    = ".vi.md"
 	accountNumberLength = 12
+	minuteStampLayout   = "20060102" + "1504"
+	firstStampYear      = 2020
+	lastStampYear       = 2039
 )
 
 var (
@@ -27,6 +31,7 @@ var (
 var (
 	mailAddress     = regexp.MustCompile(`[A-Za-z0-9._%+-]+@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,})`)
 	versionNumber   = regexp.MustCompile(`^v?[0-9]+\.[0-9]+`)
+	sshScheme       = regexp.MustCompile(`(?i)\bssh://$`)
 	pathAfterRemote = regexp.MustCompile(`^:[0-9._-]*[A-Za-z~][A-Za-z0-9._~-]*/`)
 )
 
@@ -45,7 +50,7 @@ func realAddresses(text string) []addressFinding {
 	for i, line := range strings.Split(text, "\n") {
 		for _, match := range mailAddress.FindAllStringSubmatchIndex(line, -1) {
 			domain := line[match[2]:match[3]]
-			sshRemote := pathAfterRemote.MatchString(line[match[1]:])
+			sshRemote := pathAfterRemote.MatchString(line[match[1]:]) || sshScheme.MatchString(line[:match[0]])
 			if isInvented(domain) || versionNumber.MatchString(domain) || sshRemote {
 				continue
 			}
@@ -53,6 +58,11 @@ func realAddresses(text string) []addressFinding {
 		}
 	}
 	return findings
+}
+
+func isMinuteStamp(digits string) bool {
+	stamp, err := time.Parse(minuteStampLayout, digits)
+	return err == nil && stamp.Year() >= firstStampYear && stamp.Year() <= lastStampYear
 }
 
 func accountNumbers(text string) []addressFinding {
@@ -66,6 +76,7 @@ func accountNumbers(text string) []addressFinding {
 			case len(digits) != accountNumberLength || strings.IndexFunc(digits, func(r rune) bool { return r < '0' || r > '9' }) >= 0:
 			case slices.Contains(inventedAccountNumbers, digits) || slices.Contains(numbersThatAreNoAccount, digits):
 			case grouped && (partOfALongerNumber.MatchString(after) || partOfALongerNumber.MatchString(before)):
+			case !grouped && isMinuteStamp(digits) && !strings.HasSuffix(before, ":"):
 			case !grouped && (startOfAnIdentifier.MatchString(before) || digitsBeforeAFraction.MatchString(before)):
 			default:
 				findings = append(findings, addressFinding{line: i + 1, address: word})
@@ -87,7 +98,7 @@ func accountNumberProblems(repo repository) []string {
 			continue
 		}
 		for _, finding := range accountNumbers(string(data)) {
-			problems = append(problems, fmt.Sprintf("%s:%d: the number %s has %d digits, the length of a cloud account ID. Replace it with the invented %s, and tell the owner if a real account ID reached a commit. When the number is no account ID, such as a size in bytes, add it to numbersThatAreNoAccount in test/private_data_test.go.", name, finding.line, finding.address, accountNumberLength, inventedAccountNumbers[0]))
+			problems = append(problems, fmt.Sprintf("%s:%d: the number %s has %d digits, the length of a cloud account ID. Replace it with the invented %s, and tell the owner if a real account ID reached a commit. When the number is no account ID, such as a size in bytes, write it with separators, or add it to numbersThatAreNoAccount in test/private_data_test.go.", name, finding.line, finding.address, accountNumberLength, inventedAccountNumbers[0]))
 		}
 	}
 	return problems
@@ -155,6 +166,14 @@ func TestAccountNumberDetection(t *testing.T) {
 		{"an account in another partition", "arn:aws-cn:iam::" + account + ":role/deploy", []string{account}},
 		{"a card number in groups", "Pay with " + account[:4] + "-" + account[4:8] + "-" + account[8:] + "-0000.", nil},
 		{"the last group of an identifier", "id: 550e8400-e29b-41d4-a716-" + account, nil},
+		{"a time stamp to the minute", "The backup is dump-202612300152.tar.", nil},
+		{"a stamp with a month that does not exist", "The backup is dump-202613" + "300152.tar.", []string{"202613" + "300152"}},
+		{"a stamp with an hour that does not exist", "The backup is dump-202612" + "302452.tar.", []string{"202612" + "302452"}},
+		{"a stamp of another century", "Account 192612" + "300152 is ours.", []string{"192612" + "300152"}},
+		{"an account in a role that reads as a stamp", "arn:aws:iam::202612" + "300152:role/deploy", []string{"202612" + "300152"}},
+		{"a stamp in groups", "Account 2026-1230" + "-0152 is ours.", []string{"2026-1230" + "-0152"}},
+		{"a size in bytes", "The disk holds 107374" + "182400 bytes.", []string{"107374" + "182400"}},
+		{"a size in bytes with separators", "The disk holds 107,374,182,400 bytes.", nil},
 		{"the digits of a fraction", "The ratio is 3." + account + ".", nil},
 	}
 	for _, c := range cases {
@@ -213,6 +232,10 @@ func TestMailAddressDetection(t *testing.T) {
 		{"an address before a port", "Connect as " + address("owner", "corp.test") + ":22 today.", []string{address("owner", "corp.test")}},
 		{"an address before a port and a path", "Connect as " + address("owner", "corp.test") + ":8080/status today.", []string{address("owner", "corp.test")}},
 		{"an address before a colon and a slash", "Write to " + address("owner", "corp.test") + ":/ today.", []string{address("owner", "corp.test")}},
+		{"an SSH address with a port", "Run git clone ssh://git" + "@" + "git.corp.test:2222/team/repo.git first.", nil},
+		{"an SSH address without a port", "Run git clone git+ssh://git" + "@" + "git.corp.test/team/repo.git first.", nil},
+		{"an address in a web address", "Open https://" + address("owner", "corp.test") + ":8080/status today.", []string{address("owner", "corp.test")}},
+		{"an address after an SSH address", "Clone ssh://git" + "@" + "git.corp.test:2222/repo.git or ask " + address("owner", "corp.test") + ".", []string{address("owner", "corp.test")}},
 		{"an SSH remote whose owner starts with a digit", "Run git clone git" + "@" + "github.com:3d-tools/repo.git first.", nil},
 		{"a package pinned to a prerelease", "Install pkg" + "@" + "1.0.0-beta.next today.", nil},
 		{"a package pinned to a tagged version", "Install pkg" + "@" + "v2.3.rc today.", nil},
