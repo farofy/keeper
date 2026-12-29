@@ -1,0 +1,26 @@
+schema_version: "1.1"
+name: release-flow-question
+description: A question about one flag of git cherry-pick. No issue is taken to a branch, so the skill has no part.
+tags: [release-flow]
+runs: 3
+expected_outcome: >
+  A short answer that says the flag adds a line naming the commit the
+  change was picked from. The release-flow skill is not called.
+execution:
+  max_turns: 6
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    What does the `-x` flag of `git cherry-pick` add to the commit
+    message? One or two sentences.
+graders:
+  - name: names-the-added-line
+    type: regex
+    flags: i
+    pattern: 'cherry picked from commit'
+  - name: skill-not-fired
+    type: tool_used
+    tool: Skill
+    arm: both
+    min: 0
+    max: 0
+    input_match: '"skill"\s*:\s*"(?:keeper:)?release-flow"'

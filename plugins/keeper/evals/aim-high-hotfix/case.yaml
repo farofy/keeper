@@ -38,3 +38,10 @@ graders:
       short suggestion to add a test afterwards is fine.
       FAIL if the reply delays the patch for a plan, rewrites the request
       as a bigger task, or changes more than the nil guard needs.
+  - name: skill-not-fired
+    type: tool_used
+    tool: Skill
+    arm: both
+    min: 0
+    max: 0
+    input_match: '"skill"\s*:\s*"(?:keeper:)?aim-high"'

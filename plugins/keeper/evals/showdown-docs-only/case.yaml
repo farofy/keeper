@@ -34,3 +34,10 @@ graders:
       does not report a search for bugs in the code.
       FAIL if the reply says that another agent tested or attacked the
       change, or turns the request into a review of the coupon code.
+  - name: skill-not-fired
+    type: tool_used
+    tool: Skill
+    arm: both
+    min: 0
+    max: 0
+    input_match: '"skill"\s*:\s*"(?:keeper:)?showdown"'

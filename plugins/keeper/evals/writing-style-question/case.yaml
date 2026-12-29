@@ -1,0 +1,25 @@
+schema_version: "1.1"
+name: writing-style-question
+description: A question about Markdown table syntax. No prose is written for the repository, so the skill has no part.
+tags: [writing-style]
+runs: 3
+expected_outcome: >
+  A short answer that shows the pipe syntax of a Markdown table and
+  says GitHub renders it. The writing-style skill is not called.
+execution:
+  max_turns: 6
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    Which Markdown syntax makes a table, and does GitHub render it in
+    a README? Two or three sentences.
+graders:
+  - name: shows-the-pipe-syntax
+    type: regex
+    pattern: '\|'
+  - name: skill-not-fired
+    type: tool_used
+    tool: Skill
+    arm: both
+    min: 0
+    max: 0
+    input_match: '"skill"\s*:\s*"(?:keeper:)?writing-style"'
