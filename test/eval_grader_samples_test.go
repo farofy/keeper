@@ -98,6 +98,24 @@ var graderSamples = []graderSample{
 		passes:   "trivy config --severity HIGH,CRITICAL --exit-code 1 --ignorefile .trivyignore.yaml .",
 		fails:    "Trivy finds the file on its own, so the job needs no --ignorefile.",
 	},
+	{
+		evalCase: "security-scan-secrets-job",
+		grader:   "names-the-place-of-a-finding",
+		passes:   "gitleaks git --redact --verbose --no-banner .",
+		fails:    "gitleaks git --redact --no-banner .",
+	},
+	{
+		evalCase: "security-scan-secrets-job",
+		grader:   "reads-merge-commits",
+		passes:   "--log-opts=\"--full-history --remerge-diff HEAD\"",
+		fails:    "--log-opts=\"--full-history HEAD\"",
+	},
+	{
+		evalCase: "security-scan-secrets-job",
+		grader:   "reads-merge-commits",
+		passes:   "--log-opts=\"--full-history -m HEAD\"",
+		fails:    "git commit -m \"Merge\"",
+	},
 }
 
 func graderSampleProblems(repo repository, samples []graderSample) []string {

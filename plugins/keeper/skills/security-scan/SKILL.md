@@ -110,3 +110,8 @@ or a rewritten history does not take it back.
 
 The value never appears in a reply, a commit, a pull request or a log,
 which is why gitleaks runs with `--redact`.
+
+Trivy has no such flag. In its table and its JSON, `trivy config` prints
+the lines of a resource it flags, so a password in that resource reaches
+the log of the build. Treat it as a leaked secret, and do not copy those
+lines into a reply.
