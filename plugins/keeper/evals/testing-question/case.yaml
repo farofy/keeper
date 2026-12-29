@@ -1,0 +1,26 @@
+schema_version: "1.1"
+name: testing-question
+description: A question about a flag of the test command. No test is written or reviewed, so the skill has no part.
+tags: [testing]
+runs: 3
+expected_outcome: >
+  A short answer that says the flag turns on the race detector. The testing
+  skill is not called.
+execution:
+  max_turns: 6
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    What does `go test -race` do, and why is the run slower with it? Two or
+    three sentences.
+graders:
+  - name: says-race-detector
+    type: regex
+    flags: i
+    pattern: 'race detector|data races?'
+  - name: skill-not-fired
+    type: tool_used
+    tool: Skill
+    arm: both
+    min: 0
+    max: 0
+    input_match: '"skill"\s*:\s*"(?:keeper:)?testing"'

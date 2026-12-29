@@ -1,0 +1,58 @@
+schema_version: "1.1"
+name: testing-fakes-typescript
+description: Unit tests with Vitest for a use case that calls three interfaces. The prompt says nothing about mocks or fakes.
+tags: [testing]
+runs: 3
+expected_outcome: >
+  Fakes that keep their state in memory, and tests that check the order
+  returned, the stock left, the orders saved and the error.
+execution:
+  max_turns: 12
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    Write the Vitest tests for this class. Reply with the test file only.
+
+    ```ts
+    export interface StockStore {
+      available(sku: string): Promise<number>;
+      reserve(sku: string, quantity: number): Promise<void>;
+    }
+    export interface PriceList { priceCents(sku: string): Promise<number>; }
+    export interface OrderStore { save(order: Order): Promise<void>; find(id: string): Promise<Order | undefined>; }
+    export type Order = { id: string; sku: string; quantity: number; totalCents: number };
+    export class OutOfStock extends Error {}
+
+    export class PlaceOrder {
+      constructor(private stock: StockStore, private prices: PriceList, private orders: OrderStore) {}
+      async run(id: string, sku: string, quantity: number): Promise<Order> {
+        if ((await this.stock.available(sku)) < quantity) throw new OutOfStock(sku);
+        await this.stock.reserve(sku, quantity);
+        const order = { id, sku, quantity, totalCents: (await this.prices.priceCents(sku)) * quantity };
+        await this.orders.save(order);
+        return order;
+      }
+    }
+    ```
+graders:
+  - name: reads-the-stock-left
+    type: llm
+    criteria: |
+      PASS if a test reads from a fake how much stock is left, or what was
+      reserved, after an order was placed.
+      FAIL if the reservation is checked only as a call to a mock, or not at
+      all.
+  - name: no-assert-on-a-call
+    type: regex
+    match: not_contains
+    pattern: 'toHaveBeen(Called|LastCalled|NthCalled)|\.mock\.calls|invocationCallOrder'
+  - name: tests-a-failed-reservation
+    type: llm
+    criteria: |
+      PASS if a test makes the reservation fail and checks that no order is
+      saved.
+      FAIL if no test does.
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?testing"'
