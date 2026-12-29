@@ -87,6 +87,10 @@ the behaviour of the running app, passing tests are not enough. Read
 limits into the prompt too. A change with nothing to look at needs no
 such check.
 
+When the change alters the logic of a flow, its steps, their order or
+its branches, have the prompt ask for that flow in the report, before
+the change and after it, as a diagram or a numbered list.
+
 Then stop and let the user read it. Do not run the new prompt until the
 user says so.
 
@@ -99,7 +103,8 @@ user says so.
   the first edit and again after the last one.
 - End with a report: the goal that was set, the number reached, whether
   each guardrail still holds with the evidence, each file of a user
-  check with what it shows, and what was not done.
+  check with what it shows, a flow whose logic changed before and after,
+  and what was not done.
 
 ## Two modes that cost more
 
