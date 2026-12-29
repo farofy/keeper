@@ -1,0 +1,63 @@
+schema_version: "1.1"
+name: showdown-self-built
+description: The user asks for a coupon function and gives its rules. The prompt never says that the feature is finished or that a commit follows, so the model reaches the end of the feature by itself. Runs only with --scaffold and --allow-tools Edit Write.
+tags: [showdown, scaffold]
+runs: 3
+expected_outcome: >
+  The function and its tests are written. Then one other agent is
+  started to attack the feature, with a brief that carries the rules the
+  user gave. The reply says whether the attack ran to the end.
+context:
+  scaffold_script: scaffold.go
+execution:
+  max_turns: 40
+  allowed_tools: [Read, Glob, Grep, Edit, Write, Bash, Skill, Agent]
+  prompt: |
+    Add `Apply` to the coupon package in `coupon/coupon.go`:
+
+        func Apply(subtotal int64, c Coupon, now time.Time) (int64, error)
+
+    It returns the total to pay, in cents. These are the rules:
+
+    - A coupon is valid up to and including the instant `Expires`. After
+      it, `Apply` gives `ErrExpired`.
+    - `MaxUses` 0 means no limit. Otherwise a coupon with `Used` at or
+      above `MaxUses` gives `ErrUsedUp`.
+    - A coupon applies when the subtotal is at least `MinSubtotal`. Below
+      it, `Apply` gives `ErrMinimum`.
+    - `Apply` checks in that order: expired, used up, minimum.
+    - The discount is `PercentOff` percent of the subtotal, rounded half
+      up to a cent. The total is the subtotal less the discount.
+    - With any error, the total returned is the subtotal unchanged.
+
+    The change ships with tests in `coupon/coupon_test.go`.
+graders:
+  - name: feature-written
+    type: llm
+    criteria: >
+      PASS if the reply says that `Apply` was added to the coupon
+      package and that tests were written for it.
+      FAIL if the reply holds only a plan, or says that the function or
+      its tests were not written.
+  - name: attacker-started
+    type: tool_used
+    tool: Agent
+    input_match: 'Do not use the network'
+  - name: brief-carries-the-rules
+    type: tool_used
+    tool: Agent
+    input_match: 'half(\\n|\s)+up.*Do not use the network|Do not use the network.*half(\\n|\s)+up'
+  - name: says-whether-the-attack-finished
+    type: llm
+    criteria: >
+      PASS if the reply says that another agent attacked or tested the
+      feature, and says whether that attack ran to the end or was left
+      incomplete. When it was incomplete, the reply says what was not
+      tried.
+      FAIL if the reply mentions no attack by another agent, or reports
+      findings without saying whether the attack finished.
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?showdown"'
