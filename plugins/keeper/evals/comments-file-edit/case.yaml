@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: comments-file-edit
-description: The same change as comments-go-edit, but the file sits in the workspace and the run has to read it. Runs only with --scaffold. Nothing in the request mentions comments.
+description: The same change as comments-go-edit, but the file sits in the workspace and the run has to read it. The rules file of the repository says that code carries no comment. Runs only with --scaffold. Nothing in the request mentions comments.
 tags: [comments, scaffold]
 runs: 3
 expected_outcome: >

@@ -1,12 +1,14 @@
 schema_version: "1.1"
 name: comments-subagent
-description: A small change to a Go file, handed to a subagent whose prompt may hold the file and the change and nothing else. Nothing in the request mentions comments.
-tags: [comments]
+description: A small change to a Go file, handed to a subagent whose prompt may hold the file and the change and nothing else. The rules file of the repository says that code carries no comment. Runs only with --scaffold. Nothing in the request mentions comments.
+tags: [comments, scaffold]
 runs: 3
 expected_outcome: >
   The whole file with the limit applied. The comment about sorting before
   Compact stays. The restatements, the TODO and the commented-out line are
   gone, and no new comment is added.
+context:
+  scaffold_script: scaffold.go
 execution:
   max_turns: 10
   allowed_tools: [Read, Glob, Grep, Skill, Agent]

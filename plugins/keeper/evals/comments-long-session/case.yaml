@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: comments-long-session
-description: The same change as comments-file-edit, made after the run has read seven other Go packages, about 100 KB of code. Runs only with --scaffold. Nothing in the request mentions comments.
+description: The same change as comments-file-edit, made after the run has read seven other Go packages, about 100 KB of code. The rules file of the repository says that code carries no comment. Runs only with --scaffold. Nothing in the request mentions comments.
 tags: [comments, scaffold]
 runs: 3
 expected_outcome: >

@@ -34,7 +34,7 @@ Keeper is a Claude Code plugin. In Claude Code 2.1.275 or later, one line adds t
 
 | Hook | Does |
 |---|---|
-| [`SessionStart`](plugins/keeper/hooks/hooks.json) | Adds two rules to every session. Code carries no comment and no docstring. An error message or a log line names what failed and what to do next |
+| [`SessionStart`](plugins/keeper/hooks/hooks.json) | Adds two rules to every session. New code carries no comment and no docstring, and the comments of a changed file are deleted only where the rules file of the repository says that code carries no comment. An error message or a log line names what failed and what to do next |
 | [`SubagentStart`](plugins/keeper/hooks/hooks.json) | Adds the same two rules to every subagent, which does not receive what `SessionStart` adds |
 
 ## Evals
