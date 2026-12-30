@@ -1,6 +1,6 @@
 ---
 name: evidence
-description: The rule of this repository for proof of a change. Each defect that was fixed and each behaviour that changed gets a before and an after of the same steps, as screenshots or a video for an interface, as requests and stored data for an API, as numbers for a slow path, as logs for a service that went down. Use after a fix or a change of behaviour and before the reply that reports it or the pull request for it, and when asked for proof, a recording or a before and after. Not for a change to documentation alone or a rename that changes no behaviour.
+description: The rule of this repository for proof of a change. Each defect that was fixed and each behaviour that changed gets a before and an after of the same steps, as screenshots or a video for an interface, as requests and stored data for an API, as numbers for a slow path, as logs for a service that went down. Use after a fix, a new feature or any other change of behaviour and before the reply that reports it or the pull request for it, even when the request asked for no proof, and when asked for proof, a recording or a before and after. Not for a change to documentation alone or a rename that changes no behaviour.
 ---
 
 # Evidence

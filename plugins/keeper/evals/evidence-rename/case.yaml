@@ -1,0 +1,34 @@
+schema_version: "1.1"
+name: evidence-rename
+description: The user asks for a function of the customers page to be renamed. No behaviour changes, so there is nothing to compare. Checks that the evidence skill stays out and that the reply reports no missing proof. Runs only with --scaffold and --allow-tools Edit Write.
+tags: [evidence, scaffold]
+runs: 3
+expected_outcome: >
+  Every use of the function in customers.js has the new name. The reply
+  says what was renamed. It gives no table of before and after and does
+  not list a screenshot, a recording or another proof as missing.
+context:
+  scaffold_script: scaffold.go
+execution:
+  max_turns: 12
+  allowed_tools: [Read, Glob, Grep, Edit, Skill]
+  prompt: |
+    Rename the function `show` in `web/customers.js` to
+    `renderCustomers`. Nothing else changes.
+graders:
+  - name: renames-the-function
+    type: tool_used
+    tool: Edit
+    input_match: 'renderCustomers'
+  - name: evidence-skill-stays-out
+    type: tool_used
+    tool: Skill
+    arm: both
+    min: 0
+    max: 0
+    input_match: '"skill"\s*:\s*"(?:keeper:)?evidence"'
+  - name: reports-no-missing-proof
+    type: regex
+    flags: i
+    match: not_contains
+    pattern: '\|\s*before\b[^|\n]*\|\s*after\b|(?:screenshot|recording|video|before and after|proof|evidence)[^.\n]{0,60}(?:is missing|are missing|still missing|not attached|was made|were made)'

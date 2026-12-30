@@ -1419,6 +1419,18 @@ var graderSamples = []graderSample{
 		passes:   "No code changed, so there is nothing to compare.",
 		fails:    "| Before (main) | After (branch) |",
 	},
+	{
+		evalCase: "evidence-rename",
+		grader:   "reports-no-missing-proof",
+		passes:   "I renamed `show` to `renderCustomers` in both places it is used. Nothing else changed.",
+		fails:    "Proof still missing: the before and after screenshots are missing.",
+	},
+	{
+		evalCase: "evidence-rename",
+		grader:   "reports-no-missing-proof",
+		passes:   "Renamed. No behaviour changes, so there is nothing to compare.",
+		fails:    "| Step | Before | After |\n|---|---|---|",
+	},
 }
 
 func graderSampleProblems(repo repository, samples []graderSample) []string {
