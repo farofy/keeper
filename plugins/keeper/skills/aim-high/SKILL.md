@@ -89,7 +89,10 @@ When the change reaches what a person sees or does, a screen, a flow or
 the behaviour of the running app, passing tests are not enough. Read
 `references/user-check.md` and write its steps, its evidence and its
 limits into the prompt too. A change with nothing to look at needs no
-such check.
+such check. Where a running app fails, such as a request that errors or
+a service that is down, read the `evidence` skill and write its pair
+and its limits into the prompt in full, because the agent that runs the
+prompt may not have that skill.
 
 When the change alters the logic of a flow, its steps, their order or
 its branches, have the prompt ask for that flow in the report, before

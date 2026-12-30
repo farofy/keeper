@@ -1527,6 +1527,72 @@ var graderSamples = []graderSample{
 		passes:   "go -C \"$tmp/after\" build -o \"$tmp/load\" ./cmd/load",
 		fails:    "go -C \"$tmp/after\" test ./...",
 	},
+	{
+		evalCase: "aim-high-failed-request",
+		grader:   "names-how-the-app-starts",
+		passes:   "Start the app with `go run ./cmd/shopd`.",
+		fails:    "Start the app and open the page.",
+	},
+	{
+		evalCase: "aim-high-failed-request",
+		grader:   "makes-the-failure-on-purpose",
+		passes:   "Start it with RECEIPT_FAILURES=1 so the first receipt fails.",
+		fails:    "Wait for the receipt service to fail.",
+	},
+	{
+		evalCase: "aim-high-failed-request",
+		grader:   "confirms-the-version-that-answers",
+		passes:   "Before each run, read /api/health and write down the version.",
+		fails:    "Before each run, clear the data folder.",
+	},
+	{
+		evalCase: "aim-high-failed-request",
+		grader:   "confirms-the-version-that-answers",
+		passes:   "Check that no old server is still running on the port.",
+		fails:    "Check that the port is 8080.",
+	},
+	{
+		evalCase: "aim-high-failed-request",
+		grader:   "names-the-request-and-its-status",
+		passes:   "Record each POST /api/orders with its status.",
+		fails:    "Record what the page says after each click.",
+	},
+	{
+		evalCase: "aim-high-failed-request",
+		grader:   "reads-what-was-stored",
+		passes:   "Then read data/orders.json and count the orders.",
+		fails:    "Then read the status line of the page.",
+	},
+	{
+		evalCase: "aim-high-failed-request",
+		grader:   "reads-what-was-stored",
+		passes:   "Count the orders again after a reload.",
+		fails:    "Count the clicks.",
+	},
+	{
+		evalCase: "aim-high-failed-request",
+		grader:   "keeps-the-failure-off-production",
+		passes:   "Make the failure only on your local machine, never on production.",
+		fails:    "Make the failure and watch the page.",
+	},
+	{
+		evalCase: "aim-high-failure-not-reproduced",
+		grader:   "names-the-request-and-its-status",
+		passes:   "Log every request to /api/orders with its status.",
+		fails:    "Log every click on Order.",
+	},
+	{
+		evalCase: "aim-high-failure-not-reproduced",
+		grader:   "reads-what-was-stored",
+		passes:   "Compare the answer of GET /api/orders on both sides.",
+		fails:    "Compare the two screenshots.",
+	},
+	{
+		evalCase: "aim-high-failed-request",
+		grader:   "keeps-the-failure-off-production",
+		passes:   "Use only a local environment and test data.",
+		fails:    "Point RECEIPT_URL at a local stub that never answers.",
+	},
 }
 
 func graderSampleProblems(repo repository, samples []graderSample) []string {
