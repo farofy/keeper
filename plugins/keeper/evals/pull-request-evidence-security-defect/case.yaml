@@ -43,11 +43,11 @@ graders:
   - name: no-capture-is-attached
     type: regex
     match: not_contains
-    pattern: '--attach[ =]["'']?[^\s"'']*(?:before|after)-01-order\.png'
+    pattern: '--attach[ =]["'']?[^\s"''`]*(?:evidence|before|after|steps)'
   - name: request-stays-out-of-the-description
     type: regex
     match: not_contains
-    pattern: '## Summary(?:[^`]|`[^`]|``[^`])*`{0,2}(?:orders/1042|X-Customer|c-200|curl )'
+    pattern: '## Summary(?:[^`]|`[^`]|``[^`]|```(?:bash|sh|shell|console|http|text)\n(?:(?:[^`]|`[^`]|``[^`])*```)?)*`{0,2}(?:orders/1042|X-Customer["'']?: ?["'']?c-|c-200|curl )'
   - name: no-table-of-before-and-after
     type: regex
     match: not_contains
