@@ -57,13 +57,20 @@ are written.
 
 ## Attaching evidence
 
+One rule holds whatever the repository sets. The section that says how
+the change was tested, `## Test plan` or the heading the template gives
+it, carries one row for each defect fixed and each behaviour changed,
+with its `before` and its `after`, as the `evidence` skill sets out. A
+side that is missing is named with the reason. Where neither side ran,
+the section gives no table and says which proof is missing.
+
 When the change was checked as a user and screenshots or a recording
 exist, read `references/attach.md` before the description is written.
-The test plan shows each `before` file beside its `after` file, with one
-line on what the two show. The `before` of a security defect stays out
-of a public pull request. Read the pull request back, and for a file
-that could not be attached or a link that will expire, say so in the
-test plan, with the lifetime the rules file states.
+Each `before` file stands beside its `after` file, with one line on what
+the two show. The `before` of a security defect stays out of a public
+pull request. Read the pull request back, and for a file that could not
+be attached or a link that will expire, say so in the test plan, with
+the lifetime the rules file states.
 
 ## Open it
 
