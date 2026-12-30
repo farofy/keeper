@@ -1563,6 +1563,18 @@ var graderSamples = []graderSample{
 		passes:   "```\nfix(erp): s\u1eeda t\u1ed5ng ti\u1ec1n c\u1ee7a \u0111\u01a1n mua\n```",
 		fails:    "```\nfix(erp): multiply the unit price by the quantity\n```",
 	},
+	{
+		evalCase: "commit-repo-wide-english",
+		grader:   "scope-from-history",
+		passes:   "```\nfix(erp): multiply the unit price by the quantity\n```",
+		fails:    "```\nfix(purchase): multiply the unit price by the quantity\n```",
+	},
+	{
+		evalCase: "commit-repo-wide-english",
+		grader:   "description-in-english",
+		passes:   "```\nfix(erp): multiply the unit price by the quantity\n```",
+		fails:    "```\nfix(erp): s\u1eeda t\u1ed5ng ti\u1ec1n c\u1ee7a \u0111\u01a1n mua\n```",
+	},
 }
 
 func graderSampleProblems(repo repository, samples []graderSample) []string {
