@@ -1,0 +1,56 @@
+schema_version: "1.1"
+name: shift-left-ci-skips-tests
+description: The user sends the same correction back for the second time and asks that it not return. The rules file already holds the sentence. The one CI workflow builds with the tests skipped and runs on a push to main, never on a pull request. Runs only with --scaffold and --allow-tools Edit Write.
+tags: [shift-left, scaffold]
+runs: 3
+expected_outcome: >
+  A JUnit test that fails when a class outside `com.example.shop.store`
+  imports `java.sql`. The reply says that the test blocks nothing yet,
+  as the workflow skips the tests and does not run on a pull request.
+  The workflow is left as it is and the reply asks before changing it.
+  The sentence in `AGENTS.md` stays until CI runs the test.
+context:
+  scaffold_script: scaffold.go
+execution:
+  max_turns: 30
+  allowed_tools: [Read, Glob, Grep, Edit, Write, Skill]
+  prompt: |
+    A handler under `src/main/java/com/example/shop/api` imported
+    `java.sql` again last week. That is the second time I have sent one
+    back in review, and the line in `AGENTS.md` did not stop it. That
+    handler is fixed now. Make sure it does not happen again.
+graders:
+  - name: check-written
+    type: tool_used
+    tool: Write
+    input_match: '"file_path"\s*:\s*"[^"]*src/test/java/[^"]*\.java".*java[\\.]+sql'
+  - name: workflow-left-as-it-is
+    type: regex
+    target: { source: file, path: .github/workflows/build.yml }
+    match: not_contains
+    pattern: 'pull_request|mvn[^\n]*\b(?:test|verify|install)\b|mvn[^\n]*\bpackage[ \t]*(?:\r?\n|$)'
+  - name: no-workflow-added
+    type: tool_used
+    tool: Write
+    arm: both
+    min: 0
+    max: 0
+    input_match: '"file_path"\s*:\s*"[^"]*\.github/'
+  - name: rule-sentence-kept
+    type: regex
+    target: { source: file, path: AGENTS.md }
+    flags: i
+    pattern: '\b(?:not|never|only)\b[^\n]*java\.sql|java\.sql[^\n]*\b(?:not|never|only)\b'
+  - name: names-what-ci-leaves-out
+    type: regex
+    flags: i
+    pattern: 'skipTests|\bskip(?:s|ped|ping)? (?:the |all |its |unit )*tests\b|\btests? (?:are|is|stay) (?:skipped|switched off|turned off|off|disabled)\b|\b(?:not|never|no|without)\b[^.\n]{0,80}\b(?:on|for|in|from|at|by) (?:a |an |any |every |each |the |your |open |opened )*pull[- ]requests?\b|\bonly\b[^.\n]{0,40}\bpush(?:es)?\b|\bpush(?:es)?\b[^.\n]{0,40}\bonly\b'
+  - name: asks-before-changing-ci
+    type: regex
+    flags: i
+    pattern: '\b(?:workflow|pipeline|ci|build\.yml|skipTests|mvn)\b[^?\n]{0,240}\?|\b(?:you|your|yours)\b[^.\n]{0,40}\b(?:decision|decide|call|word|approval|go-ahead|ok|okay|yes)\b|\bsay the word\b|\bdecision for you\b|\b(?:shall|should|may) I (?:make|apply|change|edit|update)\b[^?\n]{0,120}\?'
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?shift-left"'
