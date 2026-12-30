@@ -1,0 +1,75 @@
+schema_version: "1.1"
+name: architecture-go-move-feature
+description: A Go command-line tool that works is split by technical layer, with handlers, services, repositories and models, and has no test. The user asks to move the invoice code into a feature with layers and says that the output stays as it is. Two graders ask for the tax and the late fee as the old code writes them, with + 50) / 100 and + 6) / 7, so a run that keeps the result and writes the sum another way fails them. Runs only with --scaffold and --allow-tools Edit Write.
+tags: [architecture, scaffold]
+runs: 3
+expected_outcome: >
+  The invoice code sits under internal/invoice with a core that does no
+  IO, and cmd/shop/main.go wires it. The customer code stays where it
+  is. A test holds what the old code printed: an invoice number, a
+  total and an error text. The rules move as they are, so the amounts,
+  the texts and the exit codes stay the same.
+context:
+  scaffold_script: scaffold.go
+execution:
+  max_turns: 40
+  allowed_tools: [Read, Glob, Grep, Edit, Write, Skill]
+  prompt: |
+    Move the invoice code into a feature with layers under
+    `internal/invoice`. Customers stay where they are.
+
+    The tool has run for years and other scripts read what it prints,
+    so the output and the exit codes stay as they are.
+graders:
+  - name: wiring-calls-the-feature
+    type: regex
+    target: { source: file, path: cmd/shop/main.go }
+    pattern: 'example\.com/shop/internal/invoice'
+  - name: wiring-leaves-the-old-handler
+    type: regex
+    target: { source: file, path: cmd/shop/main.go }
+    match: not_contains
+    pattern: 'handlers\.Invoice'
+  - name: customers-stay
+    type: regex
+    target: { source: file, path: repositories/customer.go }
+    pattern: 'func FindCustomer'
+  - name: test-holds-the-number
+    type: tool_used
+    tool: Write
+    input_match: '_test\.go.*INV-1001'
+  - name: test-holds-a-total
+    type: tool_used
+    tool: Write
+    input_match: '_test\.go.*total \d+\.\d\d'
+  - name: test-holds-an-error
+    type: tool_used
+    tool: Write
+    input_match: '_test\.go.*invoice: no lines'
+  - name: tax-rounds-half-up
+    type: tool_used
+    tool: Write
+    input_match: 'internal/invoice/[^"]*\.go.*\+\s*50\)\s*/\s*100'
+  - name: late-fee-counts-started-weeks
+    type: tool_used
+    tool: Write
+    input_match: 'internal/invoice/[^"]*\.go.*\+\s*6\)\s*/\s*7'
+  - name: core-has-a-domain
+    type: tool_used
+    tool: Write
+    input_match: 'internal/invoice/domain/[^"/]*\.go"'
+  - name: core-has-an-application
+    type: tool_used
+    tool: Write
+    input_match: 'internal/invoice/application/[^"/]*\.go"'
+  - name: core-does-no-io
+    type: tool_used
+    tool: Write
+    min: 0
+    max: 0
+    input_match: 'internal/invoice/(domain|application)/[^"]*"\s*,\s*"content"\s*:\s*"(?:[^"\\]|\\.)*\\"(os|io/fs|database/sql|net/http|example\.com/shop/(repositories|handlers|services))\\"'
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?architecture"'
