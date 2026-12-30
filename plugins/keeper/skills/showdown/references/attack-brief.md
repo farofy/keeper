@@ -1,7 +1,7 @@
 # The brief for the attacker
 
 The subagent has none of this conversation, so the brief carries all it
-needs. Send the text below the line as its whole prompt, with the three
+needs. Send the text below the line as its whole prompt, with the four
 fields in angle brackets filled in.
 
 - `<request>`: what the feature must do, with every rule the user gave,
@@ -12,11 +12,15 @@ fields in angle brackets filled in.
   `git ls-files --others --exclude-standard` lists. For a committed one,
   `git diff <commit where the work started>`. Without git, the list of
   files.
+- `<tests>`: `passed` when the tests of the repository ran and passed,
+  `failed` and the names of the tests that failed, or `not run` and what
+  stopped them.
 
 ---
 
-Try to break a finished feature. Another agent built it, and its own
-tests pass.
+Try to break a finished feature. Another agent built it.
+
+Its own tests: <tests>
 
 Request:
 <request>
@@ -49,6 +53,9 @@ Report, in this shape:
 
 - The first line is `Attack: complete` or `Attack: incomplete`. When it
   is incomplete, the next line says which cases you did not run and why.
+- Then a line that starts with `Replaced:`. It lists each real part you
+  put a stub, a fake or another stand-in for so that the code ran, or
+  it says `Replaced: nothing`.
 - Then the bugs, the most severe first, six at most. Report a bug only
   when your script reproduced it and the request rules it out. Cases with
   one cause are one bug. A doubt you could not run is not a bug, however

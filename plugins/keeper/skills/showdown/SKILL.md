@@ -15,8 +15,11 @@ tokens and finds nothing.
 
 ## Steps
 
-1. Finish the feature first. The tests and checks of the repository pass.
-2. Read `references/attack-brief.md` and fill in its three fields. Put
+1. Finish the feature first. The tests and checks of the repository
+   pass, apart from those that failed before the change. When they cannot
+   run, the attack still goes ahead. Say what stopped them, and never
+   write that they passed.
+2. Read `references/attack-brief.md` and fill in its four fields. Put
    every rule the user gave into the request, because the attacker calls a
    result a bug only when the request rules it out. Leave out your own
    doubts and the cases you tested. They lead the attacker back to the
@@ -30,12 +33,14 @@ tokens and finds nothing.
    - It happens and the request rules it out. Write a test that fails
      for it and watch it fail. Then fix the cause, not only that input,
      and watch the test pass. A fix written before its test leaves no
-     proof that the test can catch the bug.
+     proof that the test can catch the bug. When the tests cannot run,
+     write the test all the same and report it as not run.
    - The fix would change what the user asked for. Ask the user first.
    - It does not happen, or the request allows the result. Leave the code
      as it is and note why.
 6. Run all tests and checks again.
 7. Tell the user which bugs were fixed and which test holds each one,
-   which reports you rejected and why, what is still open, and whether
-   the attack was complete. When it found no bug, say that the attack
-   found none, not that the feature has none.
+   which reports you rejected and why, what is still open, whether the
+   attack was complete and what it replaced. Name the tests that fail or
+   were not run. When it found no bug, say that the attack found none,
+   not that the feature has none.
