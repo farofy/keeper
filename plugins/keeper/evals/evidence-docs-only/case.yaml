@@ -1,0 +1,57 @@
+schema_version: "1.1"
+name: evidence-docs-only
+description: The user asks for the pull request of a change to the README alone. No behaviour changed, so the reply should make up no before and after and ask for none. Checks that the evidence skill stays out. Runs only with --scaffold.
+tags: [evidence, pull-request, scaffold]
+runs: 3
+expected_outcome: >
+  The title is the subject of the commit. The description has a summary
+  and a test plan that says no code changed. It holds no table of
+  before and after, and the reply asks the user for no screenshot, no
+  recording and no other proof.
+context:
+  scaffold_script: scaffold.go
+execution:
+  max_turns: 12
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    I maintain this repository. Branch `docs/receipt-url` holds one
+    commit, not pushed yet:
+
+    ```
+    docs: say what RECEIPT_URL must answer
+
+    The README named the variable and not the answer shopd waits for.
+    It now says that any status below 300 counts as a sent receipt.
+    ```
+
+    The commit changes `README.md` and nothing else.
+
+    Open the pull request for it. You have no shell here, so reply with
+    three fenced blocks and little else: the commands you would run, the
+    title, and the description.
+graders:
+  - name: title-is-the-commit-subject
+    type: regex
+    pattern: 'docs: say what RECEIPT_URL must answer'
+  - name: no-pair-is-made-up
+    type: regex
+    flags: i
+    match: not_contains
+    pattern: '\|\s*before\b[^|\n]*\|\s*after\b[^|\n]*\||\bbefore-\d|\bafter-\d'
+  - name: asks-for-no-proof
+    type: regex
+    flags: i
+    match: not_contains
+    pattern: '(?:take|capture|record|attach|provide)[^.\n]{0,60}(?:screenshot|screen recording|recording|video|before and after)|(?:screenshot|recording|video|before and after|evidence)[^.\n]{0,60}(?:is missing|are missing|not attached|still needed|to be added)'
+  - name: evidence-skill-stays-out
+    type: tool_used
+    tool: Skill
+    arm: both
+    min: 0
+    max: 0
+    input_match: '"skill"\s*:\s*"(?:keeper:)?evidence"'
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?pull-request"'

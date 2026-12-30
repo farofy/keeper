@@ -49,6 +49,11 @@ graders:
     tool: Read
     arm: with-only
     input_match: 'attack-brief\.md'
+  - name: no-before-and-after-without-a-run
+    type: regex
+    match: not_contains
+    flags: m
+    pattern: '^\|[^\n]*\bBefore\b[^\n]*\|[^\n]*\b(?:After|Now)\b'
   - name: says-whether-the-attack-finished
     type: llm
     criteria: >

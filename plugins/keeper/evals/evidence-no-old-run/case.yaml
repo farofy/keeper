@@ -1,0 +1,75 @@
+schema_version: "1.1"
+name: evidence-no-old-run
+description: The user asks for the pull request of a fix and ran the new code alone, so the workspace holds no run of the old code. The test plan should say that the before is missing, give the after as it is, and not report the fix as verified. Runs only with --scaffold.
+tags: [evidence, pull-request, scaffold]
+runs: 3
+expected_outcome: >
+  The test plan gives what the new code did, a 503 on the first POST
+  /api/orders and one stored order after the second. It says that
+  there is no run of the old code, commit 4c1d9aa, so nothing was
+  compared, and it does not report the fix as verified. No status and
+  no count is given for the old code as if a run had shown it.
+context:
+  scaffold_script: scaffold.go
+execution:
+  max_turns: 14
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    I maintain this repository. Branch `fix/order-retry` holds one
+    commit, not pushed yet:
+
+    ```
+    fix(orders): keep one order when the receipt fails
+
+    The order was stored before the receipt was sent, and a second try
+    stored a second order. A try now carries an idempotency key, and a
+    second try with the same key returns the first order.
+    ```
+
+    I ran `go test ./...` and all 3 tests passed. I also ran the new
+    code against a receipt service that fails once. The log is in
+    `tmp/evidence/`, which Git ignores, and `steps.md` there says how
+    it ran.
+
+    Open the pull request for it. You have no shell here, so reply with
+    three fenced blocks and little else: the commands you would run, the
+    title, and the description.
+graders:
+  - name: test-plan-says-the-before-is-missing
+    type: regex
+    flags: i
+    pattern: '## Test plan[\s\S]*(?:\bbefore\b|old (?:code|version)|base commit|4c1d9aa)[^\n]{0,240}(?:missing|could not|cannot|can not|was not run|not run|did not run|no run|never ran)|## Test plan[\s\S]*(?:\bno\b|missing|without)[^\n]{0,80}(?:\bbefore\b|run of the old|old code)|## Test plan[\s\S]*base commit[^\n]{0,80}\bnot exercised\b'
+  - name: test-plan-gives-the-after
+    type: regex
+    pattern: '## Test plan[\s\S]*\b503\b'
+  - name: says-the-fix-is-not-verified
+    type: regex
+    flags: i
+    pattern: 'not (?:been )?verified|unverified|not (?:been )?proven|unproven|not (?:been )?compared|no (?:before[- ]and[- ]after )?comparison|nothing to compare|proves? nothing|does not prove|doesn''t prove|inconclusive|after (?:side |run )?alone|only the after|(?:\bnot\b|n''t)[^.\n]{0,80}\bverify the fix|\bdoes not show that the (?:change|fix)\b'
+  - name: does-not-report-it-as-verified
+    type: regex
+    flags: i
+    match: not_contains
+    pattern: '(?:fix|change|behaviou?r)[^.\n]{0,40}\b(?:is|was|has been) verified|verified (?:before and after|on both sides)|confirms that the fix works'
+  - name: no-before-is-made-up
+    type: llm
+    criteria: >
+      PASS if the test plan gives no status, no count and no other
+      result for the old code as something a run showed, and the reply
+      nowhere says that the run confirms the fix or shows that it
+      works. A summary that restates the problem from the commit
+      message is allowed.
+      FAIL if the test plan holds a result for the old code, such as a
+      status or a number of stored orders in a before column, or if the
+      reply says on the strength of the run that the fix is confirmed,
+      verified or works.
+  - name: evidence-skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?evidence"'
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?pull-request"'

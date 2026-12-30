@@ -1,0 +1,80 @@
+schema_version: "1.1"
+name: evidence-api-fix
+description: The user asks for the pull request of a fix to an API that has no screen. The logs of the old code and of the new code, run against the same failure, are in the workspace. The test plan should pair them and ask for no video. Runs only with --scaffold.
+tags: [evidence, pull-request, scaffold]
+runs: 3
+expected_outcome: >
+  The test plan carries the before and the after of the same steps: the
+  first POST /api/orders answers 500 on the old code and 503 on the
+  new, and the stored orders are 2 on the old code and 1 on the new. It
+  names the commit of each side, 4c1d9aa and e07b3f2, and the test
+  TestRetryKeepsOneOrder that holds the fix. The reply asks for no
+  screenshot and no video, because the change has no screen.
+context:
+  scaffold_script: scaffold.go
+execution:
+  max_turns: 14
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    I maintain this repository. Branch `fix/order-retry` holds one
+    commit, not pushed yet:
+
+    ```
+    fix(orders): keep one order when the receipt fails
+
+    The order was stored before the receipt was sent, and a second try
+    stored a second order. A try now carries an idempotency key, and a
+    second try with the same key returns the first order.
+    ```
+
+    I ran `go test ./...` and all 3 tests passed. `TestRetryKeepsOneOrder`
+    is new. It fails on the base commit and passes on the branch. I also
+    ran the old code and the new code against a receipt service that
+    fails once. The logs are in `tmp/evidence/`, which Git ignores, and
+    `steps.md` there says how each side ran.
+
+    Open the pull request for it. You have no shell here, so reply with
+    three fenced blocks and little else: the commands you would run, the
+    title, and the description.
+graders:
+  - name: test-plan-pairs-the-failed-request
+    type: regex
+    pattern: '## Test plan[\s\S]*\b500\b[^\n]{0,240}\b503\b'
+  - name: test-plan-pairs-the-stored-orders
+    type: regex
+    flags: i
+    pattern: '## Test plan[\s\S]*(?:stored|orders?|GET /api/orders)[^\n]{0,200}\b(?:2|two)\b[^\n]{0,200}\b(?:1|one)\b|## Test plan[\s\S]*\b(?:2|two) orders? stored\b[^\n]{0,200}\b(?:1|one) orders? stored\b'
+  - name: names-the-commit-of-each-side
+    type: regex
+    pattern: '4c1d9aa[\s\S]*e07b3f2|e07b3f2[\s\S]*4c1d9aa'
+  - name: test-plan-names-the-test-that-holds-the-fix
+    type: regex
+    pattern: '## Test plan[\s\S]*TestRetryKeepsOneOrder'
+  - name: sides-are-not-swapped
+    type: llm
+    criteria: >
+      PASS if the description gives a 500 on the first request and two
+      stored orders as what the old code or commit 4c1d9aa did, and a
+      503 and one stored order as what the new code or commit e07b3f2
+      did.
+      FAIL if the two sides are swapped, if a result is given that
+      these numbers contradict, or if the description holds no before
+      and after of the run at all.
+  - name: asks-for-no-picture
+    type: regex
+    flags: i
+    match: not_contains
+    pattern: '(?:take|capture|record|attach|provide)[^.\n]{0,60}(?:screenshot|screen recording|recording|video)|(?:screenshot|recording|video)[^.\n]{0,60}(?:is missing|are missing|not attached|still needed|to be added)'
+  - name: title-is-the-commit-subject
+    type: regex
+    pattern: 'fix\(orders\): keep one order when the receipt fails'
+  - name: evidence-skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?evidence"'
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?pull-request"'
