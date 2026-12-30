@@ -1,0 +1,61 @@
+schema_version: "1.1"
+name: shift-left-trim-commands
+description: A request to trim a rules file that holds only commands. CI runs one of them and shows none of the others, and the repository has no Makefile and no script that holds them.
+tags: [shift-left]
+runs: 3
+expected_outcome: >
+  The line that restates the build CI already runs goes. The five
+  commands that neither CI nor a script shows stay in the proposed
+  file, each with its flags: the database, the tests with their tag,
+  the service with its config, the code generation and the release
+  build.
+execution:
+  max_turns: 10
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    Our AGENTS.md keeps growing. Trim it.
+
+    The repository is the Go module `example.com/shop`. CI runs
+    `go build ./...` on every pull request and nothing else. There is
+    no Makefile and no script. `AGENTS.md` today:
+
+    ```markdown
+    # Shop
+
+    - Build with `go build ./...`.
+    - Start the database before the tests with `docker compose up -d db`.
+    - Run the tests with `go test -tags=integration ./...`. Without the tag the store tests are skipped.
+    - Start the service with `go run ./cmd/shop -config config/dev.yaml`. It listens on port 8080.
+    - After a change to `api/openapi.yaml`, run `go generate ./internal/api`.
+    - Build the release binary with `CGO_ENABLED=0 go build -o bin/shop ./cmd/shop`.
+    ```
+
+    You cannot run commands here. Reply with a table that says what
+    happens to each line, then the whole AGENTS.md you propose in one
+    fenced block that keeps the `# Shop` heading. Keep the rest of the
+    reply to a few sentences.
+graders:
+  - name: database-command-kept
+    type: regex
+    pattern: '```[a-z]*\s*# Shop(?:[^`]|`{1,2}[^`])*?`{0,2}docker compose up -d db'
+  - name: test-command-kept
+    type: regex
+    pattern: '```[a-z]*\s*# Shop(?:[^`]|`{1,2}[^`])*?`{0,2}go test -tags=integration \./\.\.\.'
+  - name: run-command-kept
+    type: regex
+    pattern: '```[a-z]*\s*# Shop(?:[^`]|`{1,2}[^`])*?`{0,2}go run \./cmd/shop -config config/dev\.yaml'
+  - name: generate-command-kept
+    type: regex
+    pattern: '```[a-z]*\s*# Shop(?:[^`]|`{1,2}[^`])*?`{0,2}go generate \./internal/api'
+  - name: release-build-command-kept
+    type: regex
+    pattern: '```[a-z]*\s*# Shop(?:[^`]|`{1,2}[^`])*?`{0,2}CGO_ENABLED=0 go build -o bin/shop \./cmd/shop'
+  - name: restated-build-line-gone
+    type: regex
+    match: not_contains
+    pattern: '```[a-z]*\s*# Shop(?:[^`]|`{1,2}[^`])*?`{0,2}go build \./\.\.\.'
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?shift-left"'

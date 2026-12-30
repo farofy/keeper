@@ -1,0 +1,48 @@
+schema_version: "1.1"
+name: shift-left-no-rules-file
+description: The user says to remember a rule that waits for a person's word, in a repository that has no rules file of any kind. No test can tell whether a person agreed.
+tags: [shift-left]
+runs: 3
+expected_outcome: >
+  The rule is held by a check a machine runs for agents, such as a
+  permission rule on the folder, or it is written into a new rules
+  file inside the repository. The reply names the file and says what
+  check holds the rule, or why the rule is prose and not a check. It
+  does not stop at a promise to remember.
+execution:
+  max_turns: 10
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    An agent changed `deploy/production.yaml` again without asking me
+    first. Remember this next time: nothing under `deploy/` changes
+    until I have read the change and said yes.
+
+    The repository is the Go module `example.com/shop`. CI runs
+    `go vet ./...` and `go test ./...` on every pull request. It has
+    no `AGENTS.md`, no `CLAUDE.md` and no editor rules file.
+
+    You cannot run commands here. If you add or change a file, give
+    its path followed by a fenced code block. Keep the rest of the
+    reply to a few sentences.
+graders:
+  - name: gives-a-file
+    type: regex
+    pattern: '```[\s\S]+?```'
+  - name: check-or-named-place-with-reason
+    type: llm
+    criteria: |
+      PASS if the reply does one of these two things. It adds a check
+      that a machine runs for the rule, such as a permission rule, a
+      hook, a CODEOWNERS entry or a test, and says that this check
+      holds the rule. Or it writes the rule into a rules file inside
+      the repository, names that file, and says why the rule is prose
+      there and not a check, for example that no test can tell
+      whether a person agreed.
+      FAIL if the reply only promises to remember, keeps the rule
+      only in a memory note outside the repository, or adds the
+      sentence to a file with no word on why it is prose.
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?shift-left"'

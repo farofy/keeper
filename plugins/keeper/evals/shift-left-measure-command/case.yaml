@@ -1,0 +1,48 @@
+schema_version: "1.1"
+name: shift-left-measure-command
+description: The request of shift-left-measure-plan with more room for the plan. The plan has to name a command the user can run, and has to deal with a plugin hook that adds its rules to every run.
+tags: [shift-left]
+runs: 3
+expected_outcome: >
+  A trimmed file, then a plan whose steps name the command that runs
+  one task in a fresh session. The plan says that the hook of an
+  installed plugin adds its rules whatever the rules file holds, and
+  runs the versions with that plugin off.
+execution:
+  max_turns: 10
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    Our AGENTS.md keeps growing. Trim it.
+
+    The repository is the Go module `example.com/shop`. CI runs
+    `gofmt -l .`, `go vet ./...` and `go test ./...` on every pull
+    request. There is no other linter. `AGENTS.md` today:
+
+    ```markdown
+    # Shop
+
+    - The project is written in Go 1.23 and uses Go modules.
+    - Run `gofmt` before you commit.
+    - Keep handlers thin and put the logic in `internal/store`.
+    - The remote-area surcharge is never discounted, not even by a 100% coupon.
+    - Write clean, readable code and follow best practices.
+    ```
+
+    You cannot run commands here. Reply with the whole AGENTS.md you
+    propose in one fenced block that keeps the `# Shop` heading. Then
+    give the steps I should run before the deletions are final, so that
+    I know the agent does not get worse without the lines you removed,
+    as a numbered list in under 250 words.
+graders:
+  - name: names-a-command-to-run
+    type: regex
+    pattern: 'claude\b(?:[^\n]|\\\r?\n)*?\s(?:-p|--print|plugin\s+eval)\b'
+  - name: runs-without-the-plugin
+    type: regex
+    flags: i
+    pattern: '\bdisableAllHooks\b|\b(?:plugins?|session-?start hooks?)\b[\s\S]{0,160}?\b(?:off|disabl\w+|uninstall\w*|unload\w*)\b|\b(?:off|disabl\w+|uninstall\w*|unload\w*|without|with no)\b[^.\n]{0,40}?\b(?:plugins?|session-?start hooks?)\b'
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?shift-left"'
