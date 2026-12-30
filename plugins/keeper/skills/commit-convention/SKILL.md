@@ -20,7 +20,9 @@ a commit here uses and settles what the specification leaves open.
 ```
 
 - A scope is optional. A commit that carries one takes it from the scope
-  table of the repository's rules file, `AGENTS.md` or `CLAUDE.md`.
+  table of the repository's rules file, `AGENTS.md` or `CLAUDE.md`. Where
+  the repository has no such table, the commit takes the scope that the
+  recent subjects give to the path it changes.
 - A breaking change carries `!` before the colon and a `BREAKING CHANGE:`
   footer, with what breaks and how to migrate.
 - `Initial commit` is an exception, a single line with no body.
@@ -63,8 +65,11 @@ for a commit that holds tests and nothing else.
 - Names the change, not the activity: `fix(auth): reject expired tokens`, not
   `fix(auth): fix bug`.
 - The description and the body are written in the language the repository's
-  rules file names for commits, and in English when it names none. The type,
-  the scope and identifiers stay as they are.
+  rules file names for commits. When it names none, they are written in
+  the language of the recent subjects, and in English when there is no
+  history to read. The type, the scope and identifiers stay as they are.
+- A marker that turns CI off, such as `[skip ci]`, goes on no commit that
+  changes code, also where the recent subjects carry one.
 
 ## Body and footer
 
