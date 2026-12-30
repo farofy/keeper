@@ -64,6 +64,15 @@ screenshot a side. An API needs no video.
 | A service that goes down, such as a database, a cache or a queue | Whether it was stopped or left hanging, proof that it was down at the start and at the end, the health check, the time to recover, and the records received against the records stored |
 | The configuration of infrastructure | The difference between the two plans, and which ports are open and which are closed |
 
+When the change is about a flow of two or more steps in an interface,
+record that flow once on each side, beside the screenshots. The other
+flows need screenshots alone. A missing `ffmpeg` is no reason to leave
+the video out, because Chrome can record: take the frames of
+`Page.startScreencast` over DevTools, draw them on a canvas in a page
+of the same browser, and record the canvas with `MediaRecorder`, as MP4
+where `isTypeSupported` allows it and as WebM otherwise. Open the file
+and play it to its end before you list it.
+
 Where the fix has a price, such as a slower answer, the pair shows it.
 
 ## When a side is missing

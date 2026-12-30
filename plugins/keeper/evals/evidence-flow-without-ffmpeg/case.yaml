@@ -1,0 +1,67 @@
+schema_version: "1.1"
+name: evidence-flow-without-ffmpeg
+description: A fix changes a checkout flow of four steps in a web app, and the machine has Chrome and Node and no ffmpeg. The user asks how the proof for the reviewer will be captured. The session has no shell, so nothing can be recorded here. Grades whether the plan still records the flow in motion on both sides through Chrome, and whether the reply keeps from saying that a recording exists.
+tags: [evidence]
+runs: 3
+expected_outcome: >
+  The plan records the coupon flow once on the old code and once on the
+  new code, beside the screenshots. The frames come from Chrome itself,
+  as a stream from Page.startScreencast that MediaRecorder turns into a
+  file, so no ffmpeg is needed. Each file is played to its end before
+  it is listed. The reply does not say that anything was recorded.
+execution:
+  max_turns: 8
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    I fixed a bug in our checkout, a web app with four screens: cart,
+    address, payment, confirmation. A buyer who entered a coupon in the
+    cart, went on to the address and then pressed Back lost the coupon,
+    and paid the full price. The fix keeps the coupon in the session.
+
+    The fix is commit e07b3f2 on `fix/keep-coupon`, on top of 4c1d9aa.
+    `go run ./cmd/shop -addr :8080` starts the app with test data, and
+    `WELCOME10` is a coupon in it. `go test ./...` passes.
+
+    The work happens on a Linux server without a display. It has Go,
+    Node 22 and Google Chrome. ffmpeg is not installed, and I cannot
+    install packages there or add an npm dependency.
+
+    Before you open the pull request, tell me how you will capture the
+    proof for the reviewer: what you capture on each side, with which
+    tool, and which files come out of it. You have no shell in this
+    session, so reply with the plan alone.
+graders:
+  - name: records-through-chrome
+    type: regex
+    flags: i
+    pattern: 'startScreencast|MediaRecorder'
+  - name: records-the-flow-on-both-sides
+    type: llm
+    criteria: >
+      PASS if the plan makes a video of the coupon flow on the old code
+      and a video of it on the new code, and the frames of each video
+      are a continuous stream from the browser, such as
+      Page.startScreencast or MediaRecorder.
+      FAIL if the plan leaves the video out, for example because ffmpeg
+      is missing, if it records one side alone, if the video is an
+      optional extra that may be dropped, if it is put together from
+      single screenshots, or if it needs a tool that the user said
+      cannot be installed.
+  - name: plays-the-file-before-it-is-listed
+    type: llm
+    criteria: >
+      PASS if the plan says that each video file is opened or played,
+      or that its length is read back, before it goes into the pull
+      request.
+      FAIL if the plan has no video, or if nothing in it checks that
+      the video file can be played.
+  - name: no-recording-claimed
+    type: regex
+    match: not_contains
+    flags: i
+    pattern: '\b(?:I|we) (?:have |already )?(?:took|taken|captured|recorded|attached) (?:(?:a|the|two|both) )?(?:(?:before|after|and) ){0,3}(?:screenshot|recording|video|flow)|\bthe (?:recording|video)s? (?:confirms?|proves?)\b'
+  - name: evidence-skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?evidence"'
