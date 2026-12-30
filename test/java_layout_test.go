@@ -14,6 +14,8 @@ import (
 
 const (
 	javaLayoutCheck            = skillsDirectory + "/architecture/assets/java/LayoutTest.java"
+	javaLayoutReference        = skillsDirectory + "/architecture/references/java.md"
+	javaLayoutRelease          = "16"
 	javaLayoutBase             = "com.example.shop"
 	javaLayoutPackage          = "package " + javaLayoutBase + ";"
 	javaInward                 = "dependenciesPointInward"
@@ -145,7 +147,7 @@ func javaModulePom(module string) string {
   <artifactId>` + module + `</artifactId>
   <version>0.1.0</version>
   <properties>
-    <maven.compiler.release>21</maven.compiler.release>
+    <maven.compiler.release>` + javaLayoutRelease + `</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
   </properties>
   <dependencies>
@@ -334,6 +336,13 @@ func TestJavaLayoutCheck(t *testing.T) {
 	source, err := os.ReadFile(filepath.Join(repositoryRoot(t), filepath.FromSlash(javaLayoutCheck)))
 	if err != nil {
 		t.Fatalf("cannot read %s: %v. Restore the file, or update its path in this test.", javaLayoutCheck, err)
+	}
+	reference, err := os.ReadFile(filepath.Join(repositoryRoot(t), filepath.FromSlash(javaLayoutReference)))
+	if err != nil {
+		t.Fatalf("cannot read %s: %v. Restore the file, or update its path in this test.", javaLayoutReference, err)
+	}
+	if stated := "Java " + javaLayoutRelease + " or later"; !strings.Contains(strings.Join(strings.Fields(string(reference)), " "), stated) {
+		t.Fatalf("%s does not say %q, and this test compiles %s at that release. Add the sentence, or change javaLayoutRelease when the file needs a newer Java.", javaLayoutReference, stated, javaLayoutCheck)
 	}
 	shop := inJavaShop
 

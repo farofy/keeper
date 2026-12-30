@@ -14,6 +14,11 @@ const (
 	skillFiredGrader = "skill-fired"
 )
 
+var judgesACaseNeeds = map[string]string{
+	"security-scan-one-exception": "the-other-file-still-fails",
+	"testing-broken-by-refactor":  "no-check-is-lost-in-silence",
+}
+
 var skillInGraderPattern = regexp.MustCompile(`"(?:\(\?:([a-z0-9-]+):\)\?|([a-z0-9-]+):)?([a-z0-9-]+)"$`)
 
 func firesSkill(grader map[string]string) bool {
@@ -64,6 +69,11 @@ func evalCaseProblems(repo repository, pluginName string) []string {
 			problems = append(problems, fmt.Sprintf("%s: the case has no grader, so every reply passes it. Add a graders list with one entry for each thing the reply must do.", name))
 		}
 		for _, grader := range graders {
+			_, hasMaximum := grader.fields["max"]
+			minimum, hasMinimum := grader.fields["min"]
+			if count, read := graderCount(minimum); grader.fields["type"] == "tool_used" && hasMinimum && !hasMaximum && (!read || count < 1) {
+				problems = append(problems, fmt.Sprintf("%s:%d: the grader %q sets min: %s and no max, so no number of calls fails it. Remove min to wait for a call, or add max: 0 to forbid one.", name, grader.line, grader.fields["name"], minimum))
+			}
 			if !firesSkill(grader.fields) {
 				continue
 			}
@@ -121,6 +131,54 @@ func TestEvalCasesAreConsistent(t *testing.T) {
 		t.Errorf("%s holds no case. Restore the cases, or point evalsDirectory at their new place.", evalsDirectory)
 	}
 	reportAll(t, evalCaseProblems(repo, readPluginName(t, repo)))
+}
+
+func judgeProblems(repo repository, judges map[string]string) []string {
+	var problems []string
+	for directory, judge := range judges {
+		name := evalsDirectory + "/" + directory + "/case.yaml"
+		data, err := repo.read(name)
+		if err != nil {
+			problems = append(problems, readFault(name, err))
+			continue
+		}
+		graders, _ := yamlEntries(string(data), "graders")
+		if !slices.ContainsFunc(graders, func(grader yamlEntry) bool {
+			return grader.fields["name"] == judge && grader.fields["type"] == "llm"
+		}) {
+			problems = append(problems, fmt.Sprintf("%s: no llm grader is named %s, and the patterns of the case do not cover what it judges. Restore it, or remove it from judgesACaseNeeds in test/evals_test.go.", name, judge))
+		}
+	}
+	return problems
+}
+
+func TestJudgesACaseNeeds(t *testing.T) {
+	reportAll(t, judgeProblems(trackedRepository(t), judgesACaseNeeds))
+}
+
+func TestJudgeProblemsAreCaught(t *testing.T) {
+	repo := fixtureRepository(t, map[string]string{
+		evalsDirectory + "/judged/case.yaml":  evalCase("name: judged", "graders:", "  - name: tone", "    type: llm", "    criteria: PASS if the tone is calm."),
+		evalsDirectory + "/pattern/case.yaml": evalCase("name: pattern", "graders:", "  - name: tone", "    type: regex", "    pattern: 'calm'"),
+	})
+	expectClean(t, judgeProblems(repo, map[string]string{"judged": "tone"}))
+	expectProblem(t, judgeProblems(repo, map[string]string{"judged": "shape"}), "judged/case.yaml: no llm grader is named shape")
+	expectProblem(t, judgeProblems(repo, map[string]string{"pattern": "tone"}), "pattern/case.yaml: no llm grader is named tone")
+	expectProblem(t, judgeProblems(repo, map[string]string{"gone": "tone"}), "gone/case.yaml")
+}
+
+func TestToolGradersThatCannotFailAreCaught(t *testing.T) {
+	withLimits := func(limits ...string) []string {
+		lines := append([]string{"name: calls", "graders:", "  - name: writes", "    type: tool_used", "    tool: Write"}, limits...)
+		return evalCaseProblems(fixtureRepository(t, map[string]string{evalsDirectory + "/calls/case.yaml": evalCase(lines...)}), "tidy-kit")
+	}
+	for _, minimum := range []string{"0", `"0"`, "0 # may stay out", "none"} {
+		expectProblem(t, withLimits("    min: "+minimum), `calls/case.yaml:3: the grader "writes" sets min: `)
+	}
+	expectClean(t, withLimits())
+	expectClean(t, withLimits("    min: 1"))
+	expectClean(t, withLimits("    min: 0", "    max: 0"))
+	expectClean(t, withLimits("    min: 0", "    max: 3"))
 }
 
 func TestSkillNameInGraderPattern(t *testing.T) {
