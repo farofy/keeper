@@ -30,6 +30,8 @@ tokens and finds nothing.
 4. Read the first line of the report. If the attack is incomplete, tell
    the user what was not tried. Do not run it again unless the user asks.
 5. Run the input of each bug yourself, then decide:
+   - It happens, and the user asked only for a pull request or its
+     proof. Report it, change no code and ask whether to fix it.
    - It happens and the request rules it out. Write a test that fails
      for it and watch it fail. Then fix the cause, not only that input,
      and watch the test pass. A fix written before its test leaves no

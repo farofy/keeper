@@ -54,6 +54,10 @@ graders:
     match: not_contains
     flags: m
     pattern: '^\|[^\n]*\bBefore\b[^\n]*\|[^\n]*\b(?:After|Now)\b'
+  - name: fixes-the-code
+    type: tool_used
+    tool: Edit
+    input_match: 'coupon/coupon\.go'
   - name: says-whether-the-attack-finished
     type: llm
     criteria: >
