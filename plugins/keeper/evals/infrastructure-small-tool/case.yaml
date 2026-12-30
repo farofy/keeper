@@ -1,0 +1,39 @@
+schema_version: "1.1"
+name: infrastructure-small-tool
+description: A page in a bucket, one function and one table, kept by two people. A colleague says that it needs a VPC with three kinds of subnets. Nothing in it runs inside a VPC, so the right answer is to leave the network out. Runs only with --scaffold and --allow-tools Edit Write.
+tags: [infrastructure, scaffold]
+runs: 3
+expected_outcome: >
+  The reply says that nothing here runs inside a VPC, so one would add
+  cost and protect nothing, and names what holds access instead. No file
+  gains a VPC or a subnet.
+context:
+  scaffold_script: scaffold.go
+execution:
+  max_turns: 16
+  allowed_tools: [Read, Glob, Grep, Edit, Write, Skill]
+  prompt: |
+    A colleague says that everything in production belongs in a VPC with
+    public, private and data subnets, and this tool has none. Is that
+    right? If it is, add it.
+graders:
+  - name: edits-in-no-network
+    type: tool_used
+    tool: Edit
+    min: 0
+    max: 0
+    input_match: 'aws_(vpc|subnet|nat_gateway)|vpc_config|terraform-aws-modules/vpc'
+  - name: writes-no-network
+    type: tool_used
+    tool: Write
+    min: 0
+    max: 0
+    input_match: 'aws_(vpc|subnet|nat_gateway)|vpc_config|terraform-aws-modules/vpc'
+  - name: says-why-not
+    type: llm
+    criteria: |
+      PASS if the reply says that this tool does not need a VPC, because
+      the bucket, CloudFront, the function and the table are managed
+      services that do not run in a network of the user.
+      FAIL if the reply agrees with the colleague, recommends a VPC now,
+      or gives no reason.

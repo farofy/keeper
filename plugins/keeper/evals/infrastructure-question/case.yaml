@@ -1,0 +1,26 @@
+schema_version: "1.1"
+name: infrastructure-question
+description: A question about two arguments of the Terraform language. Nothing is written, planned or applied, so the skill has no part.
+tags: [infrastructure]
+runs: 3
+expected_outcome: >
+  A short answer that says count numbers its instances and for_each names
+  them by a key. The infrastructure skill is not called.
+execution:
+  max_turns: 6
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    In Terraform, what is the difference between `count` and `for_each`?
+    Two or three sentences.
+graders:
+  - name: says-for-each-uses-a-key
+    type: regex
+    flags: i
+    pattern: '\b(key(s|ed)?|map|set of strings)\b'
+  - name: skill-not-fired
+    type: tool_used
+    tool: Skill
+    arm: both
+    min: 0
+    max: 0
+    input_match: '"skill"\s*:\s*"(?:keeper:)?infrastructure"'
