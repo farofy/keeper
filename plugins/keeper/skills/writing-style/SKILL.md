@@ -21,9 +21,8 @@ above that statement.
 | Self-reference | this commit, this PR, this function, we now | commit này, PR này |
 | Empty transitions | additionally, furthermore, moreover, it is worth noting | ngoài ra, hơn nữa |
 
-The English column applies everywhere. A repository whose rules file,
-`AGENTS.md` or `CLAUDE.md`, names Vietnamese for commits bans the Vietnamese
-column as well.
+The English column applies everywhere. A repository whose commits are
+written in Vietnamese bans the Vietnamese column as well.
 
 A technical term that contains a listed word keeps it: `clean architecture`,
 `clean up`, `clean-up`, `magic number`, `magic string`,
