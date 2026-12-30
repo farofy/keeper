@@ -1,6 +1,6 @@
 # Keeper
 
-Claude Code rules for commit messages, pull requests, writing, code comments and rules files such as AGENTS.md.
+Rules for Claude Code: commits, pull requests, releases, docs, comments, AGENTS.md, code layout, unit tests, security scans, keeping databases off the internet, showing that a change works, prompts and long output.
 
 - Write everything in this repo in English.
 - In prose, do not use semicolons or em dashes.
@@ -20,7 +20,7 @@ A scope is optional. A commit that has one takes it from this table.
 |---|---|
 | `config` | `.claude/`, `.github/`, `.gitattributes`, `.gitignore` |
 | `plugin` | `plugins/` |
-| `repo` | `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md`, `MAINTAINING.md`, `README.md`, `SECURITY.md`, `LICENSE` |
+| `repo` | `AGENTS.md`, `CHANGELOG.md`, `CLAUDE.md`, `CONTRIBUTING.md`, `MAINTAINING.md`, `README.md`, `SECURITY.md`, `LICENSE` |
 
 The scope names the area the change is about, not every file it touches. An unrelated change in another area gets its own commit.
 

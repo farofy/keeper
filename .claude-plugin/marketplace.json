@@ -1,6 +1,6 @@
 {
   "name": "keeper",
-  "description": "Claude Code rules for commit messages, pull requests, writing, code comments and rules files such as AGENTS.md.",
+  "description": "Rules for Claude Code: commits, pull requests, releases, docs, comments, AGENTS.md, code layout, unit tests, security scans, keeping databases off the internet, showing that a change works, prompts and long output.",
   "owner": {
     "name": "Farofy"
   },
@@ -8,7 +8,7 @@
     {
       "name": "keeper",
       "source": "./plugins/keeper",
-      "description": "Rules for Claude Code: commit messages, pull requests, writing, code comments and rules files such as AGENTS.md.",
+      "description": "Rules for Claude Code: commits, pull requests, releases, docs, comments, AGENTS.md, code layout, unit tests, security scans, keeping databases off the internet, showing that a change works, prompts and long output.",
       "license": "Apache-2.0"
     }
   ]

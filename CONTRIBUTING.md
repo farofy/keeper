@@ -20,6 +20,32 @@ Run `go test ./...` at the root. It needs Go 1.23 or later and fails when a trac
 
 If a secret was pushed, stop and tell a maintainer which one it is, without its value, so that its owner can revoke it. A new commit does not remove it from the history.
 
+## Version
+
+An installed copy updates when `version` in `plugins/keeper/.claude-plugin/plugin.json` changes. A change to a skill, a hook or a manifest moves it in the same commit and adds an entry to `CHANGELOG.md`. Take the next number after the one on `main` and skip none. A change to evals, tests, CI or the documents of this repo moves nothing.
+
+Until a breaking change, a person who installs the plugin can rely on:
+
+- the name of the plugin, of the marketplace and of each skill.
+- the tasks the description of a skill names and the ones it rules out. The model decides when to call a skill, so a single run can differ.
+- the rules of a skill and the languages it covers.
+- the form of what a skill writes into a repository where no rule of that repository sets it.
+- the rules in the text of a hook, and that a hook adds text and does not itself block or change anything.
+- a file, a command or a setting copied from a skill: an update leaves the copy as it is.
+
+The wording of a skill or a hook and the score of an eval case can change in any version.
+
+| Change | What it covers | Before 1.0.0 | From 1.0.0 |
+|---|---|---|---|
+| Breaking | The plugin, the marketplace or a skill is renamed, or a skill is removed. A skill loses a language, or a rule that nothing else in the plugin holds. Its description drops a task, or takes in one it ruled out. What a skill writes takes another form where no rule sets it: the language of a commit, the layout of a feature, the sections of a pull request. A hook is removed, loses a rule or reverses one, or a hook that is on starts to block or change something itself | Minor | Major |
+| Stricter copy | A check, a command or a setting that a skill gives to copy fails on code that passed, also when that closes a gap. Nothing fails until a person copies the new one | Minor | Minor |
+| Feature | A new skill, language or rule. An exception to a rule, or a narrow case of one. A description that names one more task. A copied check that lets more pass. A new rule in the text of a hook. A new hook that a person has to turn on | Minor | Minor |
+| Fix | A skill does what its text already promised. A wrong fact or a contradiction is corrected, also one between a hook and the rules file of a repository. A text changes and its rule stays | Patch | Patch |
+
+A breaking change and a stricter copy both carry `!` and the `BREAKING CHANGE:` footer, whatever the type of the commit. Conventional Commits ties that footer to a major version. A stricter copy departs from it on purpose: the footer tells a person what to do before copying, and the number says that the update alone breaks nothing. `CHANGELOG.md` starts the entry with `Breaking for a copied`.
+
+After a release candidate, each change that moves the version makes the next candidate, as in `1.0.0-rc.2`.
+
 ## Pull request
 
 A pull request has one purpose and is small enough to read in one sitting.
