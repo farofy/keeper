@@ -63,6 +63,8 @@ core-allows = ["thiserror"]
 | Features depend on each other in a circle through their adapters | The layout test | `these features depend on each other in a circle` |
 | An adapter names several `core` crates and its name starts with none of them | The layout test | `the adapter depends on several core crates` |
 | A crate has no kind | The layout test | `the crate has no kind` |
+| A `core` crate names a member that has no kind | The layout test | `a core crate depends on a member of the workspace that has no kind` |
+| A `shared` crate names a member that has no kind | The layout test | `a shared crate depends on a member of the workspace that has no kind` |
 | No member of the workspace is a `feature` or a `core` crate | The layout test | `so the test checked nothing` |
 | An item is `pub` and no other crate can reach it | The `unreachable_pub` lint | ``unreachable `pub` item`` |
 

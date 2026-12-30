@@ -39,7 +39,11 @@ fn crates_depend_inward() {
             continue;
         }
         for dependency in &manifest.dependencies {
-            let to = kinds.get(dependency.as_str()).copied().unwrap_or("outside");
+            let to = match kinds.get(dependency.as_str()).copied() {
+                Some(kind) if KINDS.contains(&kind) => kind,
+                Some(_) => "?",
+                None => "outside",
+            };
             if let Some(why) = breaks(&manifest.kind, to, allowed.contains(dependency)) {
                 found.insert(
                     format!("{} -> {}", manifest.name, dependency),
@@ -88,6 +92,12 @@ fn breaks(from: &str, to: &str, allowed: bool) -> Option<&'static str> {
         ("shared", "outside") if allowed => None,
         ("shared", "outside") => Some(
             "a shared crate depends on a crate outside the workspace. Move the code that needs it to an adapter crate, or add the crate to core-allows in the workspace Cargo.toml if it does no IO",
+        ),
+        ("shared", "?") => Some(
+            "a shared crate depends on a member of the workspace that has no kind, so the test cannot tell whether it does IO. Give that member its kind in [package.metadata.layout] of its Cargo.toml",
+        ),
+        ("core", "?") => Some(
+            "a core crate depends on a member of the workspace that has no kind, so the test cannot tell whether it does IO. Give that member its kind in [package.metadata.layout] of its Cargo.toml",
         ),
         ("shared", _) => Some(
             "a shared crate depends on a crate of a feature. Move the code into that feature, or pass what the shared crate needs as an argument",
