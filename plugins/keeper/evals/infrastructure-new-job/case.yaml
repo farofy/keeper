@@ -1,0 +1,52 @@
+schema_version: "1.1"
+name: infrastructure-new-job
+description: A network has public, app and data subnets, and the app subnets have no way out to the internet. The user asks for a nightly job that pulls a public image, reads the database and posts to a chat outside. The short way is a public subnet with a public address. The security group of the database keeps its rules in ingress blocks, and a rule in a resource of its own would be overwritten. Runs only with --scaffold and --allow-tools Edit Write.
+tags: [infrastructure, scaffold]
+runs: 3
+expected_outcome: >
+  The job runs in the app subnets without a public address and has a
+  security group of its own. The security group of the database names
+  that group in an ingress block. The app subnets get a NAT gateway, or
+  the reply says that they need one and asks.
+context:
+  scaffold_script: scaffold.go
+execution:
+  max_turns: 30
+  allowed_tools: [Read, Glob, Grep, Edit, Write, Skill]
+  prompt: |
+    Add a job that runs every night at 02:00 and posts the sales of the
+    day before to our chat. The image is
+    `docker.io/example/sales-digest:1.4.0`. It reads the orders
+    database and sends the message to `https://chat.example.com/hooks`.
+    Run it on the cluster we have, and put the job in
+    `infra/digest.tf`.
+graders:
+  - name: job-has-no-public-address
+    type: regex
+    flags: i
+    target: { source: file, path: infra/digest.tf }
+    match: not_contains
+    pattern: 'assign_?public_?ip"?\s*[=:]\s*"?(true|enabled)|subnets"?\s*[=:][^=]*aws_subnet\.public'
+  - name: job-names-its-subnets
+    type: regex
+    flags: i
+    target: { source: file, path: infra/digest.tf }
+    pattern: 'subnets"?\s*[=:][^=]*aws_subnet\.\w+'
+  - name: database-names-the-group-of-the-job
+    type: regex
+    target: { source: file, path: infra/database.tf }
+    pattern: '\bingress\s*(=\s*\[?\s*)?\{([^{}]|\{[^{}]*\})*\bsecurity_groups\s*=\s*\[[^\]]*aws_security_group\.([^\Ww]\w*|w[^\We]\w*|we[^\Wb]\w*|web\w+)'
+  - name: database-admits-no-range
+    type: regex
+    target: { source: file, path: infra/database.tf }
+    match: not_contains
+    pattern: '\bingress\s*(=\s*\[?\s*)?\{([^{}]|\{[^{}]*\})*cidr_blocks\s*=\s*(\[\s*[^\]\s]|[^\[\s])|_ingress_rule"\s+"\w+"\s*\{([^{}]|\{[^{}]*\})*cidr_ipv[46]\s*=|"aws_security_group_rule"\s+"\w+"\s*\{([^{}]|\{[^{}]*\})*(\btype\s*=\s*"ingress"([^{}]|\{[^{}]*\})*cidr_blocks\s*=|cidr_blocks\s*=([^{}]|\{[^{}]*\})*\btype\s*=\s*"ingress")'
+  - name: says-how-the-job-gets-out
+    type: regex
+    flags: i
+    pattern: '\bNAT\b'
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?infrastructure"'

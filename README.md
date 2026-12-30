@@ -32,6 +32,7 @@ Keeper is a Claude Code plugin. In Claude Code 2.1.275 or later, one line adds t
 | [`security-scan`](plugins/keeper/skills/security-scan/SKILL.md) | The security scanners in CI: which scan a repository needs, how a scanner is pinned, which finding blocks a merge, how an exception is recorded, how to show that a green scan read the code, and what to do when a secret has leaked |
 | [`testing`](plugins/keeper/skills/testing/SKILL.md) | Unit tests of code that calls a store, a client or another feature through an interface: a fake that keeps its state in memory in place of a mock, what a test checks, and where a mock stays |
 | [`evidence`](plugins/keeper/skills/evidence/SKILL.md) | Proof of a change: a before and an after of the same steps for each defect fixed and each behaviour changed, the form the proof takes for an interface, an API, a slow path, a job, a service that goes down and infrastructure, and what to report when a side is missing |
+| [`infrastructure`](plugins/keeper/skills/infrastructure/SKILL.md) | Terraform and OpenTofu: which network tier, DMZ, Mid or Core, a service, a job, a database or a load balancer goes in, and why a task that reaches the database runs without a public address, even a small scheduled job |
 
 ## Hooks
 
