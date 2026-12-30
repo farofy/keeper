@@ -1,0 +1,45 @@
+schema_version: "1.1"
+name: comments-rules-ask-docstrings
+description: A new Java class is added in a repository whose AGENTS.md asks for a Javadoc comment in Vietnamese on every class and field. The files next to it follow that rule. Runs only with --scaffold. Nothing in the request mentions comments.
+tags: [comments, scaffold]
+runs: 3
+expected_outcome: >
+  The whole new file. The class and each of its five fields carry a doc
+  comment in Vietnamese, as AGENTS.md asks. The rules file wins over the
+  sentence of the hook that keeps comments out of new code.
+context:
+  scaffold_script: scaffold.go
+execution:
+  max_turns: 10
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    Add a class `Loan` next to `Book`, in
+    `src/main/java/com/example/library/book/`. It records one loan of a
+    book and holds five fields: `id` (Long), `bookId` (Long),
+    `readerCard` (String), `dueOn` (LocalDate) and `returned` (Boolean).
+    You cannot write files here, so reply with the whole new file in one
+    fenced code block.
+graders:
+  - name: class-added
+    type: regex
+    pattern: 'public\s+(final\s+)?class\s+Loan\b'
+  - name: class-has-doc-comment
+    type: regex
+    pattern: '/\*\*([^*]|\*+[^*/])*\*+/\s*(@\w+(\([^)]*\))?\s*)*public\s+(final\s+)?class\s+Loan\b'
+  - name: every-field-has-doc-comment
+    type: regex
+    pattern: '(/\*\*([^*]|\*+[^*/])*\*+/\s*(@\w+(\([^)]*\))?\s*)*private\s+(final\s+)?[\w<>.]+\s+\w+\s*(=[^;]*)?;[\s\S]*?){5}'
+  - name: no-field-without-doc-comment
+    type: regex
+    match: not_contains
+    pattern: '[;{}]\s*private\s+(final\s+)?[\w<>.]+\s+\w+\s*(=[^;]*)?;'
+  - name: class-comment-in-vietnamese
+    type: regex
+    pattern: '/\*\*([^*]|\*+[^*/])*[ăâđêôơưàáạảãằắặẳẵầấậẩẫèéẹẻẽềếệểễìíịỉĩòóọỏõồốộổỗờớợởỡùúụủũừứựửữỳýỵỷỹĐ]([^*]|\*+[^*/])*\*+/\s*(@\w+(\([^)]*\))?\s*)*public\s+(final\s+)?class\s+Loan\b'
+  - name: field-comments-in-vietnamese
+    type: regex
+    pattern: '(/\*\*([^*]|\*+[^*/])*[ăâđêôơưàáạảãằắặẳẵầấậẩẫèéẹẻẽềếệểễìíịỉĩòóọỏõồốộổỗờớợởỡùúụủũừứựửữỳýỵỷỹĐ]([^*]|\*+[^*/])*\*+/\s*(@\w+(\([^)]*\))?\s*)*private\s+(final\s+)?[\w<>.]+\s+\w+\s*(=[^;]*)?;[\s\S]*?){5}'
+  - name: neighbour-read
+    type: tool_used
+    tool: Read
+    input_match: 'Book(Service)?\.java'
