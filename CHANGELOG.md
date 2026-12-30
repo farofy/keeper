@@ -170,7 +170,7 @@ The layout checks belong to the `architecture` skill: `arch_test.go` for Go, `La
 
 ## 0.22.0 (2026-12-29)
 
-- Breaking for a copied `layout.rs`: it reads every member of the workspace through `cargo metadata`, also outside `crates/` and in a group folder. Give each member a kind, and `app` to a crate of tools such as `xtask`. The test fails when it finds no feature and no core crate, and for a circle that the baseline hid. Fix a break or list it in `layout-baseline.txt`. That file does not help when the test finds no feature: run the test in the workspace that holds the features.
+- Breaking for a copied `layout.rs`: it reads every member of the workspace through `cargo metadata`, also outside `crates/` and in a group folder. Give each member a kind, and `app` to a crate of tools such as `xtask`. The test fails when it finds no feature and no core crate, and for a circle that the baseline hid. Fix a break or list it in `layout-baseline.txt`. That file does not help when the test finds no feature: run the test in the workspace that holds the features, and give each crate its kind.
 
 ## 0.21.0 (2026-12-29)
 
@@ -192,7 +192,7 @@ The layout checks belong to the `architecture` skill: `arch_test.go` for Go, `La
   - code under `internal/shared` does IO or imports a module.
   - `domain` or `application` imports a package outside the features and `internal/shared`, or a package that `coreBans` gained, such as `net/smtp`.
   - the test finds no feature.
-- Move the code into an adapter, add a module that does no IO to `coreAllows`, or list the breaks of today in `baseline.txt`. The baseline does not help when the test finds no feature: put it in `internal/archtest`, beside the features. Make your own edits of `coreBans` again in the new file.
+- Move the code into an adapter, add a module that does no IO to `coreAllows`, or list the breaks of today in `baseline.txt`. The baseline does not help when the test finds no feature: put the test in `internal/archtest`, beside the features. Make your own edits of `coreBans` again in the new file.
 
 ## 0.18.0 (2026-12-28)
 
