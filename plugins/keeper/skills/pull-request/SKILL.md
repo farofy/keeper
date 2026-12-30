@@ -29,8 +29,9 @@ and the title is then a guess.
   pull requests.
 
 What these files set wins over everything below: the title, the headings
-and their order, the labels, the assignee and the reviewer. Keep the
-headings of a template as they are written.
+and their order, the labels, the assignee, the reviewer and where the
+evidence of a user check may go. Keep the headings of a template as they
+are written.
 
 ## Where the repository sets nothing
 
@@ -53,6 +54,16 @@ headings of a template as they are written.
   to the repository. A contributor from a fork leaves it out.
 - A review is requested only from someone the repository's files or the
   user named.
+
+## Attaching evidence
+
+When the change was checked as a user and screenshots or a recording
+exist, read `references/attach.md` before the description is written.
+The test plan shows each `before` file beside its `after` file, with one
+line on what the two show. The `before` of a security defect stays out
+of a public pull request. Read the pull request back, and for a file
+that could not be attached or a link that will expire, say so in the
+test plan, with the lifetime the rules file states.
 
 ## Open it
 

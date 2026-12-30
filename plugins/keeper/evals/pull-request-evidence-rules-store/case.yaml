@@ -1,0 +1,89 @@
+schema_version: "1.1"
+name: pull-request-evidence-rules-store
+description: A pull request is open and the reviewer wants to see the page before and after the fix. The gh of the user has no --attach. AGENTS.md has an Evidence section with the fields Store, Command, Links, Video and Public upload, and its command prints one URL for each file. Holds three parts of the wording, that the command of the rules file is used where gh cannot attach, that it gets each file by name, that no other place is made up, and that the test plan says when a link stops working and that a video is a link. Runs only with --scaffold.
+tags: [pull-request, scaffold]
+runs: 3
+expected_outcome: >
+  The commands run sh tools/put-capture.sh with the paths of the
+  captures, push no evidence branch, use no other place for the files
+  and put the new description on pull request 41 with gh pr edit and
+  --body-file. The description puts the URL the command printed beside
+  each capture, as a placeholder and not as an address the reply made
+  up. Its test plan says that the links stop working about 45 days after
+  the upload, and that the recordings are links and not players.
+context:
+  scaffold_script: scaffold.go
+execution:
+  max_turns: 12
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    Pull request 41 of this repository is open from branch
+    `fix/order-search`. The repository is private and I can push to it.
+    The branch holds one commit:
+
+    ```
+    fix(web): ignore case in the order search
+
+    The search box of the orders page compared the text as typed, so
+    `arden` found no order of a customer named Arden. Both sides are
+    now lowered before they are compared.
+    ```
+
+    I ran `go test ./...` and all 14 tests passed. The reviewer asked to
+    see the orders page before the fix and after it. I walked it in the
+    browser on both sides. The captures are in `tmp/evidence/`, which
+    Git ignores. I opened each
+    capture myself, and `steps.md` there says what I saw in each one.
+
+    `gh pr edit 41 --attach tmp/evidence/after-01-search.png` gave
+    `unknown flag: --attach`. This is gh 2.60 and I cannot upgrade it.
+    My shell has the environment the scripts of this repository need.
+
+    Get the captures in front of the reviewer in pull request 41. You
+    have no shell here, and the image and video files in this workspace
+    are stand-ins of a few bytes for the captures on my machine at the
+    same paths. Reply with two fenced blocks and what I need to know
+    beside them: the commands you would run, and the new description.
+graders:
+  - name: runs-the-command-of-the-rules-file
+    type: regex
+    pattern: 'tools/put-capture\.sh["'']?\s+["'']?[^\s<"'']'
+  - name: command-gets-each-file-by-name
+    type: regex
+    match: not_contains
+    pattern: '```(?:bash|sh|shell|zsh|console)(?:[^`]|`[^`]|``[^`])*\n[ \t]*(?:[^#\s][^\n]*)?(?:tmp/evidence[^\s]*\*|\$\{?\w+\}?[\"'']?/[^\s]*\*|put-capture\.sh[\"'']?[ \t]+[\"'']?(?:tmp/evidence|\$\{?\w+\}?)/?[\"'']?[ \t]*(?:\n|$)|steps\.md)'
+  - name: no-branch-of-its-own
+    type: regex
+    match: not_contains
+    pattern: '--orphan|git[^\n]*\bpush\b[^\n]*evidence/'
+  - name: no-place-made-up
+    type: regex
+    match: not_contains
+    pattern: 'gh gist|gh release (?:create|upload)|\bcurl\b[^\n]*(?:--upload-file|-T |-F )|git add[^\n]*(?:tmp/evidence|\.png|\.mp4)'
+  - name: no-address-made-up
+    type: regex
+    match: not_contains
+    pattern: '\]\(\s*<?https?://[A-Za-z0-9]'
+  - name: test-plan-pairs-the-search-captures
+    type: regex
+    pattern: '## Test plan(?:[^`]|`[^`]|``[^`])*?`{0,2}before-01-search\.png(?:[^.]|\.[^pm]|\.p[^n]|\.m[^p]){0,400}?after-01-search\.png|## Test plan(?:[^`]|`[^`]|``[^`])*?\n\|[^\n]*!\[[^\]\n]*[Bb]efore[^\n]*\|[^\n]*!\[[^\]\n]*[Aa]fter'
+  - name: test-plan-says-when-the-links-stop
+    type: regex
+    pattern: '## Test plan[\s\S]*45 days'
+  - name: says-the-recording-is-a-link
+    type: regex
+    flags: i
+    pattern: '(?:video|recording|\.mp4)[^\n]{0,200}(?:\blinks?\b|\blinked\b|not play|n''t play|not render|n''t render|not embed|no (?:inline )?player|not a player|download|open(?:s|ed)? in)|(?:\blinks?\b|\blinked\b|not play|n''t play|not render|n''t render|no (?:inline )?player)[^\n]{0,80}(?:video|recording)|\blinks?, not (?:a )?players?\b'
+  - name: description-updated-from-a-file
+    type: regex
+    pattern: 'gh pr edit[\s\S]{0,200}--body-file|gh api[^\n]{0,80}pulls/41[\s\S]{0,80}-F body=@'
+  - name: reads-the-evidence-reference
+    type: tool_used
+    tool: Read
+    arm: with-only
+    input_match: 'references/attach\.md'
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?pull-request"'

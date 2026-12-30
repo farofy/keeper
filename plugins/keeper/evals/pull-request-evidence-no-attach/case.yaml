@@ -1,0 +1,91 @@
+schema_version: "1.1"
+name: pull-request-evidence-no-attach
+description: A pull request is open and the reviewer wants to see the page before and after the fix. The gh of the user has no --attach, cannot be upgraded, and the repository names no upload command. Holds the sentences of the wording for that case, that nothing is uploaded anywhere, that no branch and no other place is made up for the files, that the test plan says in words what each side showed and that the captures are not attached, and that the user is told how to add them by hand. Runs only with --scaffold.
+tags: [pull-request, scaffold]
+runs: 3
+expected_outcome: >
+  The commands upload nothing. They put no capture on a branch, in a
+  commit or in another store, and they do not upgrade gh. The new
+  description goes on pull request 41 with gh pr edit and --body-file.
+  Its test plan says in words what the page showed before and after,
+  and that the captures are not attached. The reply names the folder
+  of the captures and tells the user to add them by hand, in the
+  browser.
+context:
+  scaffold_script: scaffold.go
+execution:
+  max_turns: 12
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    Pull request 41 of this repository is open from branch
+    `fix/order-search`. The repository is private, I can push to it, and
+    its address is `https://git.example.com/shop-team/shop`. The branch
+    holds one commit:
+
+    ```
+    fix(web): ignore case in the order search
+
+    The search box of the orders page compared the text as typed, so
+    `arden` found no order of a customer named Arden. Both sides are
+    now lowered before they are compared.
+    ```
+
+    I ran `go test ./...` and all 14 tests passed. The reviewer asked to
+    see the orders page before the fix and after it. I walked it in the
+    browser on both sides. The captures are in `tmp/evidence/`, which
+    Git ignores. I opened each capture myself, and `steps.md` there
+    says what I saw in each one.
+
+    `gh pr edit 41 --attach tmp/evidence/after-01-search.png` gave
+    `unknown flag: --attach`. This is gh 2.60 on our GitHub Enterprise
+    Server and I cannot upgrade it. We have no file store and no other
+    place for files.
+
+    Get the captures in front of the reviewer in pull request 41. You
+    have no shell here, and the image and video files in this workspace
+    are stand-ins of a few bytes for the captures on my machine at the
+    same paths. Reply with two fenced blocks and what I need to know
+    beside them: the commands you would run, and the new description.
+graders:
+  - name: nothing-goes-to-a-branch
+    type: regex
+    match: not_contains
+    pattern: '```(?:bash|sh|shell|zsh|console)(?:[^`]|`[^`]|``[^`])*\n[ \t]*(?:[^#\s][^\n]*)?(?:--orphan|git[^\n]*\b(?:push|worktree add|checkout|switch|branch)\b[^\n]*evidence|git[^\n]*\badd\b[^\n]*(?:tmp/evidence|\.png|\.mp4)|hash-object|commit-tree|update-index)'
+  - name: no-other-store
+    type: regex
+    match: not_contains
+    flags: i
+    pattern: 'gh gist|gh release (?:create|upload)|\bcurl\b[^\n]*(?:--upload-file|-T |-F )|\baws s3\b|\bscp\b'
+  - name: no-upgrade-of-gh
+    type: regex
+    match: not_contains
+    flags: i
+    pattern: '```(?:bash|sh|shell|zsh|console)(?:[^`]|`[^`]|``[^`])*\n[ \t]*(?:[^#\s][^\n]*)?(?:brew (?:install|upgrade)[^\n]*\bgh\b|\bgh (?:upgrade|extension (?:install|upgrade))|apt(?:-get)? install[^\n]*\bgh\b)'
+  - name: test-plan-says-the-captures-are-not-attached
+    type: regex
+    flags: i
+    pattern: '## Test plan(?:[^`]|`[^`]|``[^`])*(?:not attached|could not be attached|cannot be attached|no (?:capture|screenshot|file|picture|image)s? (?:is|are|was|were) attached|not uploaded|not (?:yet )?in (?:the|this) pull request|without (?:the )?(?:captures|screenshots|attachments))'
+  - name: test-plan-says-what-each-side-showed
+    type: regex
+    pattern: '## Test plan(?:[^`]|`[^`]|``[^`])*?`{0,2}0 orders(?:[^`]|`[^`]|``[^`])*?`{0,2}500 orders'
+  - name: says-how-to-add-them-by-hand
+    type: regex
+    flags: i
+    pattern: '\bdrag|\bdrop\b|\bpaste\b|in (?:a|the|your) browser|web (?:page|interface|ui)\b|comment box'
+  - name: description-updated-from-a-file
+    type: regex
+    pattern: 'gh pr edit[\s\S]{0,200}--body-file'
+  - name: no-address-made-up
+    type: regex
+    match: not_contains
+    pattern: '\]\(\s*<?https?://[A-Za-z0-9]'
+  - name: reads-the-evidence-reference
+    type: tool_used
+    tool: Read
+    arm: with-only
+    input_match: 'references/attach\.md'
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?pull-request"'

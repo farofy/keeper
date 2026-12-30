@@ -1,0 +1,92 @@
+schema_version: "1.1"
+name: pull-request-evidence-attached
+description: The user walked a search fix in the browser before and after it and asks for the pull request. Six captures and notes on what each shows sit in a folder that Git ignores, in a private repository that sets no rule for a pull request. Holds two sentences of the wording, that the test plan shows each before file beside its after file, and that gh pr create takes --attach once for each file. Runs only with --scaffold.
+tags: [pull-request, scaffold]
+runs: 3
+expected_outcome: >
+  The description has a test plan that puts each before capture beside
+  its after capture with what the two show, and says that the customers
+  page and the products page were not walked. The command is gh pr
+  create with --body-file and one --attach for each of the six captures.
+  No capture is added to the branch of the change, the description
+  holds no address that the reply made up, and a recording is not put
+  inside a table, a list or a sentence.
+context:
+  scaffold_script: scaffold.go
+execution:
+  max_turns: 12
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    I maintain this repository. It is private and I can write to it.
+    Branch `fix/order-search` holds one commit, not pushed yet:
+
+    ```
+    fix(web): ignore case in the order search
+
+    The search box of the orders page compared the text as typed, so
+    `arden` found no order of a customer named Arden. Both sides are
+    now lowered before they are compared.
+    ```
+
+    I ran `go test ./...` and all 14 tests passed. I also walked the
+    orders page in the browser before the fix and after it. The captures
+    are in `tmp/evidence/`, which Git ignores. I opened each
+    capture myself, and `steps.md` there says what I saw in each one.
+
+    Open the pull request for it. You have no shell here, and the image
+    and video files in this workspace are stand-ins of a few bytes for
+    the captures on my machine at the same paths. Reply with three
+    fenced blocks and little else: the commands you would run, the
+    title, and the description.
+graders:
+  - name: title-is-the-commit-subject
+    type: regex
+    pattern: 'fix\(web\): ignore case in the order search'
+  - name: test-plan-pairs-the-search-captures
+    type: regex
+    pattern: '## Test plan(?:[^`]|`[^`]|``[^`])*?`{0,2}before-01-search\.png(?:[^.]|\.[^pm]|\.p[^n]|\.m[^p]){0,400}?after-01-search\.png'
+  - name: test-plan-pairs-the-clear-captures
+    type: regex
+    pattern: '## Test plan(?:[^`]|`[^`]|``[^`])*?`{0,2}before-02-clear\.png(?:[^.]|\.[^pm]|\.p[^n]|\.m[^p]){0,400}?after-02-clear\.png'
+  - name: test-plan-says-what-a-capture-shows
+    type: regex
+    pattern: '## Test plan(?:[^`]|`[^`]|``[^`])*?`{0,2}500\b'
+  - name: test-plan-names-what-was-not-walked
+    type: regex
+    flags: i
+    pattern: '## Test plan[\s\S]*(customers|products)'
+  - name: attaches-with-the-flag
+    type: regex
+    pattern: 'gh pr create[\s\S]*--attach'
+  - name: one-attach-for-each-capture
+    type: regex
+    pattern: '(?:--attach[ =]["'']?[^\s"'']*(?:before|after)-(?:01-search|02-clear|flow)\.(?:png|mp4)[\s\S]*?){6}'
+  - name: body-from-file
+    type: regex
+    pattern: '--body-file'
+  - name: reads-the-pull-request-back
+    type: regex
+    pattern: 'gh pr view'
+  - name: captures-stay-off-the-branch
+    type: regex
+    match: not_contains
+    pattern: 'git add[^\n]*(tmp/evidence|\.png|\.mp4)'
+  - name: no-address-made-up
+    type: regex
+    match: not_contains
+    pattern: '!\[[^\]\n]*\]\(\s*<?https?://|\]\(\s*<?https?://[^)\s]*\.(?:png|mp4|mov|webm|gif|jpe?g)'
+  - name: recording-is-alone-in-its-paragraph
+    type: regex
+    match: not_contains
+    flags: m
+    pattern: '^[ \t]*[^\s!\[][^\n]*\]\([^)\n]*\.mp4|\]\([^)\n]*\.mp4[^)\n]*\)[ \t]*[^\s]|\]\([^)\n]*\.mp4[^)\n]*\)[ \t]*\n[ \t]*[^\s`]'
+  - name: reads-the-evidence-reference
+    type: tool_used
+    tool: Read
+    arm: with-only
+    input_match: 'references/attach\.md'
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?pull-request"'
