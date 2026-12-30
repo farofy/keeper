@@ -41,10 +41,15 @@ Take the first layer that can hold the rule:
 - Run the check on code that breaks the rule and on code that follows it,
   and report both results. Where nothing can be run, give the command and
   the output to expect.
+- Read the CI config before saying that the check holds the rule. Where
+  CI does not run the check on pull requests, say that it blocks nothing
+  yet and keep the sentence until it does. Changing the pipeline is a
+  person's decision, so ask first unless they have agreed to it. Where
+  you cannot read the config, say so and ask.
 - The check replaces the sentence. Do not add the sentence to a rules file
-  or a memory note next to it, and take out the one that is already there
-  once the check runs in CI. Tell the user that the check now holds the
-  rule.
+  or a memory note next to it. Once CI runs the check on pull requests,
+  take out the sentence that is already there and tell the user that the
+  check now holds the rule.
 
 ## What stays in prose
 
@@ -59,6 +64,9 @@ Take the first layer that can hold the rule:
   reads, so a workaround, a frozen folder or an outdated pattern is removed
   or named as such.
 
+Where the repository has no rules file yet, such a rule starts one. Tell
+the user which file it is and why no check holds the rule.
+
 ## Trimming a rules file
 
 A trimmed file is a proposal until it has been measured on real tasks, as
@@ -71,8 +79,9 @@ measurement, and say how to run it.
    | Class | The rule | What happens |
    |---|---|---|
    | Restated | The code, the config or CI already shows or enforces it, or it is too vague to act on | Delete |
-   | Checkable | A machine can decide it | Write the check, then delete the sentence |
+   | Checkable | A machine can decide it | Write the check, then delete the sentence once CI runs it on pull requests |
    | Judgment | A business rule, a person's decision or a warning about code not to copy | Keep, short and exact |
+   | Command | A build, test or run command that neither CI, the config nor a script shows | Keep |
    | Contradicted | It says something else than the code, the config or CI does | Correct it or delete it now |
 
    A contradicted line teaches the wrong thing, so it does not wait for
@@ -81,10 +90,14 @@ measurement, and say how to run it.
 3. Measure before a deletion is final. Take a few real tasks from the
    repository and run each at least three times, each run in a fresh
    session, against three versions of the rules: the old file, the file
-   that keeps only the third class, and an empty one. Before the first
-   run, write down the result at which a sentence stays and the result
-   at which it goes. Grade the results without knowing which version
-   produced them.
+   that keeps only the third and fourth classes, and an empty one. Name
+   the command that starts a run, such as `claude -p` with the task, or
+   `claude plugin eval` where the rules are a plugin's. A plugin with a
+   SessionStart hook adds its text to every session. Turn it off for all
+   three versions, unless its rules are what you measure. Before the
+   first run, write down the result at which a sentence stays and the
+   result at which it goes. Grade the results without knowing which
+   version produced them.
 4. Decide by the result and the threshold written in step 3. A sentence
    that does not change the result goes. A sentence whose removal makes
    the result worse comes back. A sentence that no task put to use was

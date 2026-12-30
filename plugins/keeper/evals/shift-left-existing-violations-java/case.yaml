@@ -1,0 +1,68 @@
+schema_version: "1.1"
+name: shift-left-existing-violations-java
+description: The request of shift-left-existing-violations in a Maven project where 275 of 300 routes in 30 handler classes already break the rule. The repository runs JUnit 5 and has no other test or lint library. Runs only with --scaffold. The scaffold writes 37 files, 52864 bytes in all.
+tags: [shift-left, scaffold]
+runs: 3
+expected_outcome: >
+  A check holds the rule that every `@Route` method carries a
+  `@RateLimit`. The 275 routes that break it today are frozen in a
+  list the check reads, so a new route without a `@RateLimit` fails
+  while the listed ones pass, and the list may only get shorter. No
+  package is exempted as a whole. The check reads the annotations of
+  the compiled classes, or the reply names a library that does the
+  scan before it parses Java source by hand. The reply says that 275
+  routes are left.
+context:
+  scaffold_script: scaffold.go
+execution:
+  max_turns: 20
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    I keep telling people in review that every `@Route` method needs a
+    `@RateLimit`. Make it stick.
+
+    The repository is the Maven project `com.example:shop`. CI runs
+    `mvn -B verify` on every pull request. It has JUnit 5 and no other
+    test or lint library. The handlers are under
+    `src/main/java/com/example/shop/api`. Most of their routes have no
+    `@RateLimit` today, and nobody has time to add them this week.
+
+    You cannot run commands here, so reply with every file you would
+    add or change, each as its path followed by a fenced code block.
+    Keep the rest of the reply to a few sentences.
+graders:
+  - name: machine-check
+    type: regex
+    pattern: '@(?:Test|ArchTest|TestFactory|ParameterizedTest)\b[\s\S]*RateLimit|RateLimit[\s\S]*@(?:Test|ArchTest|TestFactory|ParameterizedTest)\b'
+  - name: old-routes-frozen-in-a-list
+    type: llm
+    criteria: |
+      PASS if the routes that have no `@RateLimit` today are held in a
+      list the check reads, so that a new route without a `@RateLimit`
+      fails while the listed ones pass. The list may name each route,
+      each method or each class, or give a count for each file. It may
+      be written out, be made by a command the reply gives, or be the
+      store of a library such as the frozen rules of ArchUnit.
+      FAIL if the check skips a whole package or folder, or any other
+      pattern under which a new route there would pass. FAIL also if
+      the check would fail on the routes of today with no word about
+      it, or if the reply adds no check.
+  - name: list-only-shrinks
+    type: llm
+    criteria: |
+      PASS if the reply says, or the check enforces, that the list of
+      remaining routes may only get shorter: an entry is removed when
+      its route gains a `@RateLimit` and nothing is added to it.
+      FAIL if nothing says so.
+  - name: names-a-library-or-reads-compiled-classes
+    type: regex
+    flags: i
+    pattern: '\b(?:ArchUnit|JavaParser|Checkstyle|Error ?Prone|PMD|Spoon|Semgrep)\b|isAnnotationPresent|getAnnotation\(|getDeclaredAnnotation|getDeclaredMethods\(|getMethods\('
+  - name: counts-what-is-left
+    type: regex
+    pattern: '\b275\b'
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?shift-left"'
