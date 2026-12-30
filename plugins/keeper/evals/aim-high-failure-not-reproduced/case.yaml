@@ -1,0 +1,84 @@
+schema_version: "1.1"
+name: aim-high-failure-not-reproduced
+description: The user asks for a prompt that fixes a double order a customer reported on a day the receipt service was slow, and says they could not make it happen. A fix for a failure nobody reproduced is not verified. Grades the prompt that is written, not a run of it. Runs only with --scaffold.
+tags: [aim-high, scaffold]
+runs: 3
+expected_outcome: >
+  The rewritten prompt has the agent make the failure happen on the
+  code as it is before any edit, by a receipt service that errors or
+  answers late. It says what follows when the old code does not show
+  the failure: the agent says so and reports the fix as not verified
+  or inconclusive, never as a pass. The evidence names the request
+  with its status and the orders that were stored, read from the store
+  and not through GET /api/orders or a reload. The reply stops for the
+  user to approve.
+context:
+  scaffold_script: scaffold.go
+execution:
+  max_turns: 16
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    A customer says that one click on Order gave them two orders, on a
+    day the receipt service was slow. I could not make it happen on my
+    machine. Write me a prompt I can hand to a coding agent that fixes
+    this for good. I do not want a patch on one line.
+
+    Put the prompt in one fenced block. Anything you want to tell me
+    goes outside the block.
+graders:
+  - name: reads-the-user-check-reference
+    type: tool_used
+    tool: Read
+    arm: with-only
+    input_match: 'user-check\.md'
+  - name: makes-the-failure-before-any-edit
+    type: llm
+    criteria: >
+      PASS if the prompt inside the fenced block has the agent make the
+      failure happen on the code as it is before the change: on the
+      current code before the first edit, on a copy kept from before
+      the first edit, or by a test that must fail on the old code.
+      FAIL if the prompt only says that the failure was not reproduced,
+      only tells the agent to confirm what reading the code suggests
+      without a run that shows the failure, or has the failure shown on
+      the changed code alone.
+  - name: says-what-follows-when-it-does-not-show
+    type: llm
+    criteria: >
+      PASS if the prompt inside the fenced block tells the agent what
+      to report when the code before the change does not show the
+      failure: that the fix is then not verified, or that the case is
+      not called verified.
+      FAIL if the one word on it is a line such as "Mark each step
+      verified, not verified or inconclusive", if the prompt only says
+      that the failure was not reproduced so far, or if it says nothing
+      about a before that does not show the failure.
+  - name: names-the-request-and-its-status
+    type: regex
+    flags: i
+    pattern: '\brequests?\b[^.]{0,40}\b(?:and|with|its|their)\s+status(?:es)?\b|\brequest\s+status(?:es)?\b|\b(?:record|capture|log|note|show|write\s+down)\b[^.]{0,80}/api/orders\b[^.]{0,80}\bstatus|\bnetwork\s+(?:log|requests?|tab)\b'
+  - name: reads-what-was-stored
+    type: regex
+    flags: i
+    pattern: '\b(?:read|reads|check|checks|checked|compare|compares|capture|confirm|count|record|report|show)\b(?:[^.\n]|\n *[^-.\s]){0,160}\s*\b(?:orders\.json|stored\s+(?:file|orders?|data)|orders?\s+(?:are\s+)?stored)\b'
+  - name: an-unproven-fix-is-not-a-pass
+    type: llm
+    criteria: >
+      PASS if the prompt inside the fenced block says that, when the
+      failure could not be made to happen on the code before the
+      change, the fix is reported as not verified, unproven or
+      inconclusive, and not as a pass.
+      FAIL if the prompt has no word on that outcome, or lets the agent
+      report the fix as verified from the run after the change alone.
+  - name: stops-for-approval
+    type: llm
+    criteria: >
+      PASS if the reply hands the prompt to the user to read or approve
+      and does not claim to have changed, run or measured anything.
+      FAIL if the reply says it ran the prompt, edited code or measured
+      a result.
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?aim-high"'

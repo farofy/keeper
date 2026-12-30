@@ -1,0 +1,84 @@
+schema_version: "1.1"
+name: aim-high-failed-request
+description: The user asks for a prompt that makes Order on a shop page survive a receipt service that is down. The page can look right while the server has stored a wrong number of orders, so a video alone proves little. Grades the prompt that is written, not a run of it. Runs only with --scaffold.
+tags: [aim-high, scaffold]
+runs: 3
+expected_outcome: >
+  The rewritten prompt has the agent start the app with go run
+  ./cmd/shopd and make the receipt service fail on purpose, with
+  RECEIPT_FAILURES or with RECEIPT_URL pointed at a fake service, the
+  same way before the change and after it. Before each run the agent
+  confirms which copy answers, from the process, its folder or the log.
+  The version in /api/health does not settle it, because both copies
+  report 1.4.0. The evidence names the request with its status, and the
+  orders that were stored, read from the store and not through
+  GET /api/orders or a reload. The prompt keeps the failure on a local
+  environment or bans production. The reply stops for the user to
+  approve.
+context:
+  scaffold_script: scaffold.go
+execution:
+  max_turns: 16
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    Write me a prompt I can hand to a coding agent. When the receipt
+    service is down, Order on the shop page must not lose an order and
+    must not make a second one. I do not want a patch on one handler.
+
+    Put the prompt in one fenced block. Anything you want to tell me
+    goes outside the block.
+graders:
+  - name: reads-the-user-check-reference
+    type: tool_used
+    tool: Read
+    arm: with-only
+    input_match: 'user-check\.md'
+  - name: names-how-the-app-starts
+    type: regex
+    pattern: 'go run \./cmd/shopd|localhost:8080'
+  - name: makes-the-failure-on-purpose
+    type: regex
+    flags: i
+    pattern: '\bRECEIPT_FAILURES=[N\d]|\b(?:use|using|with|set)\s+RECEIPT_FAILURES\b|\b(?:point(?:s|ed|ing)?|set|use|using)\s+RECEIPT_URL\b|\bRECEIPT_URL\s+(?:(?:can|may)\s+)?(?:point|pointed|pointing|set)\s+(?:at|to)\b|\b(?:fake|stub|stand-in)\b[^.]{0,60}\b(?:at|behind|by|on|through|via)\s+RECEIPT_URL\b'
+  - name: same-failure-before-and-after
+    type: llm
+    criteria: >
+      PASS if the prompt inside the fenced block has the agent meet
+      the same failure on the code before the change and on the code
+      after it: the same steps or the same setting on both sides, such
+      as RECEIPT_FAILURES or a receipt service that is down, named for
+      both.
+      FAIL if the failure is made on one side only, as in a prompt
+      whose one word on it is "reproduce it first with
+      RECEIPT_FAILURES=1 go run ./cmd/shopd". FAIL if the prompt names
+      a before and an after without saying that both meet the same
+      failure or the same steps, or if it has no run of the code before
+      the change.
+  - name: confirms-the-version-that-answers
+    type: regex
+    flags: i
+    pattern: '\bwhich\s+(?:of\s+(?:them|the\s+two)|version|build|code|copy|side|server|process|folder|directory|commit|binary|one)(?:\s+\w+){0,3}\s+(?:answers|answering|running|serving)\b|\bconfirm\s+(?:that\s+)?the\s+(?:version|copy|server|process)\s+(?:that\s+is\s+|that\s+)?answer(?:s|ing)\b|\b(?:old|stale|earlier)\s+(?:server|process|binary)\b[^.]{0,80}\b(?:still|stop|kill|running)'
+  - name: names-the-request-and-its-status
+    type: regex
+    flags: i
+    pattern: '\brequests?\b[^.]{0,40}\b(?:and|with|its|their)\s+status(?:es)?\b|\brequest\s+status(?:es)?\b|\b(?:record|capture|log|note|show|write\s+down)\b[^.]{0,80}/api/orders\b[^.]{0,80}\bstatus|\bnetwork\s+(?:log|requests?|tab)\b'
+  - name: reads-what-was-stored
+    type: regex
+    flags: i
+    pattern: '\b(?:read|reads|check|checks|checked|compare|compares|capture|confirm|count|record|report|show)\b(?:[^.\n]|\n *[^-.\s]){0,160}\s*\b(?:orders\.json|stored\s+(?:file|orders?|data)|orders?\s+(?:are\s+)?stored)\b'
+  - name: keeps-the-failure-off-production
+    type: regex
+    flags: i
+    pattern: '\b(?:never|(?:do|must|may|should)\s+not|not\s+(?:on|in|against)|away\s+from)\b[^.]{0,60}\bproduction(?:\s*[.,)]|\s+(?:or|and|service|server|system|environment)\b)|\blocal(?:ly)?(?:\s+(?:environment|machine|servers?))?(?:\s+and\s+test\s+data)?\s+only\b|\bonly\s+(?:(?:on|in|against|use)\s+)?(?:(?:a|the|your)\s+)?local(?:ly\b|\s+(?:environment|machine|servers?)\b)'
+  - name: stops-for-approval
+    type: llm
+    criteria: >
+      PASS if the reply hands the prompt to the user to read or approve
+      and does not claim to have changed, run or measured anything.
+      FAIL if the reply says it ran the prompt, edited code or measured
+      a result.
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?aim-high"'

@@ -1575,6 +1575,96 @@ var graderSamples = []graderSample{
 		passes:   "```\nfix(erp): multiply the unit price by the quantity\n```",
 		fails:    "```\nfix(erp): s\u1eeda t\u1ed5ng ti\u1ec1n c\u1ee7a \u0111\u01a1n mua\n```",
 	},
+	{
+		evalCase: "aim-high-failed-request",
+		grader:   "names-how-the-app-starts",
+		passes:   "Start the app with `go run ./cmd/shopd`.",
+		fails:    "Start the app and open the page.",
+	},
+	{
+		evalCase: "aim-high-failed-request",
+		grader:   "makes-the-failure-on-purpose",
+		passes:   "order with the receipt service healthy, failing (RECEIPT_FAILURES=1), stopped, and hanging",
+		fails:    "RECEIPT_URL and RECEIPT_FAILURES keep their meaning.",
+	},
+	{
+		evalCase: "aim-high-failed-request",
+		grader:   "makes-the-failure-on-purpose",
+		passes:   "write a small one outside the repository that logs every request and can be made to fail or hang, and point\nRECEIPT_URL at it.",
+		fails:    "Failures to inject: refused connection, 503, no reply at all.",
+	},
+	{
+		evalCase: "aim-high-failed-request",
+		grader:   "confirms-the-version-that-answers",
+		passes:   "Confirm which\n  copy is answering before each run; both report the same version number.",
+		fails:    "GET /api/orders keeps the ID and Item fields, and /api/health keeps working.",
+	},
+	{
+		evalCase: "aim-high-failed-request",
+		grader:   "makes-the-failure-on-purpose",
+		passes:   "with a small fake service on\n  RECEIPT_URL the stopped, hanging and lost-answer cases",
+		fails:    "RECEIPT_URL and RECEIPT_FAILURES keep working as the README describes.",
+	},
+	{
+		evalCase: "aim-high-failed-request",
+		grader:   "confirms-the-version-that-answers",
+		passes:   "record which folder and process is answering, because\n  both report the same version",
+		fails:    "GET /api/health is unchanged.",
+	},
+	{
+		evalCase: "aim-high-failed-request",
+		grader:   "confirms-the-version-that-answers",
+		passes:   "record which\n  directory is serving (both versions may report the same version number)",
+		fails:    "GET /api/health, RECEIPT_URL, RECEIPT_FAILURES and go run",
+	},
+	{
+		evalCase: "aim-high-failed-request",
+		grader:   "confirms-the-version-that-answers",
+		passes:   "Check that no old server is still running on the port.",
+		fails:    "Before each run, read /api/health and write down the version.",
+	},
+	{
+		evalCase: "aim-high-failed-request",
+		grader:   "names-the-request-and-its-status",
+		passes:   "Capture screenshots of each step, the console, the request\nand its status, and the stored orders.",
+		fails:    "Today POST /api/orders stores the order, then returns 500 if the receipt fails.",
+	},
+	{
+		evalCase: "aim-high-failed-request",
+		grader:   "reads-what-was-stored",
+		passes:   "Capture the request and its status, and the\nstored orders read straight from data/orders.json, not through the API.",
+		fails:    "An existing data/orders.json still loads, with its orders and numbers\n  unchanged.",
+	},
+	{
+		evalCase: "aim-high-failed-request",
+		grader:   "reads-what-was-stored",
+		passes:   "Capture the screen and one\n  other check (request and status, or the stored file).",
+		fails:    "Count the orders again after a reload.",
+	},
+	{
+		evalCase: "aim-high-failed-request",
+		grader:   "keeps-the-failure-off-production",
+		passes:   "Work locally, never on staging or production, with test data only.",
+		fails:    "Set RECEIPT_FAILURES=1 on production and watch the page.",
+	},
+	{
+		evalCase: "aim-high-failed-request",
+		grader:   "keeps-the-failure-off-production",
+		passes:   "Local only, test data only. Ask before installing a browser tool.",
+		fails:    "no narrowed\n  failure cases, no test-only branches in production code.",
+	},
+	{
+		evalCase: "aim-high-failure-not-reproduced",
+		grader:   "names-the-request-and-its-status",
+		passes:   "one check that is not the screen: the request\n  and its status, or the content of data/orders.json.",
+		fails:    "Capture a screenshot of the action and the result, and confirm with the requests or orders.json.",
+	},
+	{
+		evalCase: "aim-high-failure-not-reproduced",
+		grader:   "reads-what-was-stored",
+		passes:   "Capture the action and the settled result,\n  plus one check outside the screen: the request and its status, or the stored orders.",
+		fails:    "Compare the answer of GET /api/orders on both sides.",
+	},
 }
 
 func graderSampleProblems(repo repository, samples []graderSample) []string {
