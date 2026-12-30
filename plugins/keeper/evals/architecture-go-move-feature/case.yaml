@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: architecture-go-move-feature
-description: A Go command-line tool that works is split by technical layer, with handlers, services, repositories and models, and has no test. The user asks to move the invoice code into a feature with layers and says that the output stays as it is. Runs only with --scaffold and --allow-tools Edit Write.
+description: A Go command-line tool that works is split by technical layer, with handlers, services, repositories and models, and has no test. The user asks to move the invoice code into a feature with layers and says that the output stays as it is. Two graders ask for the tax and the late fee as the old code writes them, with + 50) / 100 and + 6) / 7, so a run that keeps the result and writes the sum another way fails them. Runs only with --scaffold and --allow-tools Edit Write.
 tags: [architecture, scaffold]
 runs: 3
 expected_outcome: >
@@ -54,6 +54,14 @@ graders:
     type: tool_used
     tool: Write
     input_match: 'internal/invoice/[^"]*\.go.*\+\s*6\)\s*/\s*7'
+  - name: core-has-a-domain
+    type: tool_used
+    tool: Write
+    input_match: 'internal/invoice/domain/[^"/]*\.go"'
+  - name: core-has-an-application
+    type: tool_used
+    tool: Write
+    input_match: 'internal/invoice/application/[^"/]*\.go"'
   - name: core-does-no-io
     type: tool_used
     tool: Write
