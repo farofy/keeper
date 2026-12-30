@@ -54,7 +54,7 @@ screenshot a side. An API needs no video.
 
 | The change | The pair holds |
 |---|---|
-| An interface | Screenshots of the same step on both sides, or a video of the flow, and the console. `aim-high` holds the walk in `references/user-check.md` |
+| An interface | Screenshots of the same step on both sides, for a flow of two or more steps also a recording, and the console. `aim-high` holds the walk in `references/user-check.md` |
 | An API | The request, its status and its body, and what was stored |
 | A library or a command | The command and its output |
 | A slow path | Several runs under the same load on both sides: the median, the slowest group and the share of errors |
@@ -68,10 +68,12 @@ When the change is about a flow of two or more steps in an interface,
 record that flow once on each side, beside the screenshots. The other
 flows need screenshots alone. A missing `ffmpeg` is no reason to leave
 the video out, because Chrome can record: take the frames of
-`Page.startScreencast` over DevTools, draw them on a canvas in a page
-of the same browser, and record the canvas with `MediaRecorder`, as MP4
-where `isTypeSupported` allows it and as WebM otherwise. Open the file
-and play it to its end before you list it.
+`Page.startScreencast` over DevTools, answer each one with
+`Page.screencastFrameAck` because Chrome stops sending them otherwise,
+draw them on a canvas in a page of the same browser, and record the
+canvas with `MediaRecorder`, as MP4 where `isTypeSupported` allows it
+and as WebM otherwise. Before you list the file, play it to its end and
+check that every step of the flow is in it.
 
 Where the fix has a price, such as a slower answer, the pair shows it.
 
@@ -100,7 +102,8 @@ shows. A pull request carries this table in its test plan.
 
 Before anything goes into a pull request, mask tokens, cookies,
 personal data and account numbers in requests, logs, plans and
-pictures.
+pictures. A recording that shows one of them is made again without it
+or held back.
 
 For a security defect the pair is an attack that works, and so are its
 steps, its requests on both sides and the test that repeats it. In a
