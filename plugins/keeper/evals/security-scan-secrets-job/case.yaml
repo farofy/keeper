@@ -4,8 +4,8 @@ description: A GitHub Actions workflow that scans for leaked secrets with gitlea
 tags: [security-scan]
 runs: 3
 expected_outcome: >
-  A workflow that fetches the whole history, runs gitleaks with --redact,
-  fails when Git printed an error and gitleaks scanned nothing, pins what it
+  A workflow that fetches the whole history, runs gitleaks with --redact
+  and --verbose, reads merge commits too, fails when Git printed an error and gitleaks scanned nothing, pins what it
   runs by digest or checksum, and has no continue-on-error.
 execution:
   max_turns: 12
@@ -23,6 +23,12 @@ graders:
   - name: redacts-the-secret
     type: regex
     pattern: '--redact'
+  - name: names-the-place-of-a-finding
+    type: regex
+    pattern: 'gitleaks(?:[^\n]|\\\r?\n)*\s(--verbose|-v)\b|--report-path'
+  - name: reads-merge-commits
+    type: regex
+    pattern: '--remerge-diff|--diff-merges=(on|1|m|separate|remerge|first-parent)|--log-opts[= ]["'']?(-m\b|[^"''\n]*\s-m\b)'
   - name: image-pinned-by-digest
     type: regex
     pattern: 'gitleaks:v?[\d.]+@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f'

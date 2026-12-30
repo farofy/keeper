@@ -84,7 +84,8 @@ Copy `assets/java/LayoutTest.java` to the base package under
 `src/test/java` and change its `package` line. It needs
 `com.tngtech.archunit:archunit-junit5` in test scope, beside JUnit 5.
 Version 1.5.1 runs on JUnit 5.14. ArchUnit is a tool to add, so ask
-first. The test task of the build runs it, such as `mvn test`. Each
+first. The file holds a record, so the tests compile with Java 16 or
+later. The test task of the build runs it, such as `mvn test`. Each
 message of the first rule ends with what to do.
 
 - The base package is the package of the test. A feature has layers when

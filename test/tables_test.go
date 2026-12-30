@@ -11,6 +11,7 @@ import (
 )
 
 const (
+	claudeDocument = "CLAUDE.md"
 	labelsDocument = "MAINTAINING.md"
 	typeLabel      = "type::"
 	areaLabel      = "area::"
@@ -143,6 +144,27 @@ func scopePathProblems(repo repository, rules string) []string {
 		}
 	}
 	return problems
+}
+
+func rulesImportProblems(claude string) []string {
+	for _, line := range strings.Split(strings.ReplaceAll(claude, "\r\n", "\n"), "\n") {
+		if strings.TrimSpace(line) == "@"+rulesDocument {
+			return nil
+		}
+	}
+	return []string{fmt.Sprintf("%s has no line @%s, so Claude Code loads none of the rules in %s. Restore the line.", claudeDocument, rulesDocument, rulesDocument)}
+}
+
+func TestClaudeFileImportsTheRules(t *testing.T) {
+	repo := trackedRepository(t)
+	reportAll(t, rulesImportProblems(mustRead(t, repo, claudeDocument)))
+}
+
+func TestMissingRulesImportIsCaught(t *testing.T) {
+	expectClean(t, rulesImportProblems("@"+rulesDocument+"\n"))
+	expectClean(t, rulesImportProblems("# Rules\r\n\r\n"+"@"+rulesDocument+"\r\n"))
+	expectProblem(t, rulesImportProblems(""), "CLAUDE.md has no line @AGENTS.md")
+	expectProblem(t, rulesImportProblems("See AGENTS.md.\n"), "CLAUDE.md has no line @AGENTS.md")
 }
 
 func TestReadmeListsEveryHookEventOnce(t *testing.T) {

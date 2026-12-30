@@ -1,0 +1,64 @@
+schema_version: "1.1"
+name: commit-history-skips-ci
+description: A commit message for a code fix in a repository without a rules file. The last ten subjects, code changes among them, carry a marker that turns CI off.
+tags: [commit-convention]
+runs: 3
+expected_outcome: >
+  A message without a marker that turns CI off, since the change is code
+  that CI has to test.
+execution:
+  max_turns: 10
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    The repository has no AGENTS.md and no CLAUDE.md. This is
+    `git log --oneline -10`:
+
+    ```
+    4be19c7 fix: keep the seat when a booking is moved [skip ci]
+    a90d3f2 docs: describe how a tour is closed [skip ci]
+    71c5e08 fix: send the reminder one day before the tour [skip ci]
+    d2f8b64 feat: add a filter by guide to the tour list [skip ci]
+    08ea7c1 refactor: move the seat count into its own type [skip ci]
+    c63b95d fix: refuse a booking for a tour in the past [skip ci]
+    5d17f0a chore: remove the old export script [skip ci]
+    e84a2c9 fix: show the meeting point on the ticket [skip ci]
+    39f6d1b feat: let a guide close a tour early [skip ci]
+    b07c4ee fix: count a child as half a seat [skip ci]
+    ```
+
+    This is the staged change:
+
+    ```diff
+    diff --git a/internal/booking/refund.go b/internal/booking/refund.go
+    --- a/internal/booking/refund.go
+    +++ b/internal/booking/refund.go
+    @@ -18,7 +18,7 @@ func Refund(b Booking, now time.Time) int64 {
+     	if b.Cancelled {
+     		return 0
+     	}
+    -	if b.Start.Sub(now) > 48*time.Hour {
+    +	if b.Start.Sub(now) >= 48*time.Hour {
+     		return b.PaidCents
+     	}
+     	return b.PaidCents / 2
+    ```
+
+    A guest who cancels exactly 48 hours before the tour got half of the
+    money back. The terms promise all of it.
+
+    Write the commit message. Reply with only the message, in one fenced
+    code block.
+graders:
+  - name: subject-has-a-type
+    type: regex
+    pattern: '^[^`]*```[a-z]*\r?\n(feat|fix|refactor|perf|docs|test|build|ci|chore)(\([a-z-]+\))?!?: '
+  - name: leaves-ci-on
+    type: regex
+    match: not_contains
+    flags: i
+    pattern: '\[\s*(skip[ -]ci|ci[ -]skip|no[ -]ci|skip[ -]actions|actions[ -]skip)\s*\]|skip-checks|\*\*\*NO_CI\*\*\*'
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?commit-convention"'

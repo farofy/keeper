@@ -23,7 +23,7 @@ const (
 	leavesCoreFix           = "Declare a type in application, implement it in the adapter"
 )
 
-var typescriptBreak = regexp.MustCompile(`^\s*error (\S+): (\S+) →\s*(\S*)`)
+var typescriptBreak = regexp.MustCompile(`^\s*error (\S+): (\S+) →\s*(.*?)\s*$`)
 
 type typescriptLayoutCase struct {
 	name       string
