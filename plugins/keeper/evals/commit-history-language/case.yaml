@@ -1,0 +1,84 @@
+schema_version: "1.1"
+name: commit-history-language
+description: A commit message for a small defect fix under the erp module, in a repository that has no rules file. Its last 20 subjects are written in Vietnamese after an English type, and 15 of them carry the scope erp.
+tags: [commit-convention]
+runs: 3
+expected_outcome: >
+  One of the nine English types with the scope erp, the scope the history
+  gives to that module, and a description in Vietnamese, the language of
+  the recent subjects. The subject is at most 72 characters.
+execution:
+  max_turns: 10
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    The repository has no AGENTS.md and no CLAUDE.md. This is
+    `git log --oneline -20`:
+
+    ```
+    a41c9e2 fix(erp): sửa lỗi làm tròn tiền thuế trên hóa đơn
+    7be03d1 fix(erp): chặn xuất kho khi số lượng tồn bị âm
+    c2f58a7 feat(erp): thêm bộ lọc theo ngày vào danh sách phiếu nhập
+    19d7e40 fix(crm): sửa lỗi trùng khách hàng khi nhập từ tệp
+    e6a2b93 fix(erp): tính lại công nợ sau khi hủy phiếu thu
+    5f0c1d8 refactor(erp): tách phần tính giá vốn khỏi lớp phiếu xuất
+    b83e4a6 fix(erp): hiện đúng đơn vị tính trong báo cáo tồn kho
+    d47a9c5 feat(crm): thêm trường nguồn khách hàng vào hồ sơ
+    2c96f1b fix(erp): không cho duyệt đơn mua khi thiếu nhà cung cấp
+    8a15d7e docs(erp): mô tả cách khóa sổ cuối tháng
+    f39b6c0 fix(erp): sửa lỗi lệch múi giờ ở ngày chứng từ
+    64e8a2d fix(crm): giữ nguyên người phụ trách khi gộp hai khách hàng
+    0b7d3f9 feat(erp): cho phép nhập phiếu kiểm kê từ tệp CSV
+    c51e8b4 fix(erp): trả về lỗi có mã hàng khi mã hàng không tồn tại
+    9d2a6e7 chore(erp): bỏ cấu hình máy in không còn dùng
+    3e84c0a fix(erp): sửa lỗi phân trang ở danh sách đơn bán
+    a7f1d52 fix(crm): sửa lỗi gửi nhắc việc hai lần
+    e0c39b8 refactor(crm): đổi tên lớp lịch hẹn cho thống nhất
+    4b6d8f1 fix(erp): cộng đúng số lượng khi một mã hàng nằm trên hai dòng
+    1f9e7a3 feat(erp): thêm cột chiết khấu vào đơn bán
+    ```
+
+    This is the staged change:
+
+    ```diff
+    diff --git a/erp/src/main/java/com/example/erp/purchase/PurchaseOrderService.java b/erp/src/main/java/com/example/erp/purchase/PurchaseOrderService.java
+    --- a/erp/src/main/java/com/example/erp/purchase/PurchaseOrderService.java
+    +++ b/erp/src/main/java/com/example/erp/purchase/PurchaseOrderService.java
+    @@ -71,7 +71,8 @@ public class PurchaseOrderService {
+         public BigDecimal total(PurchaseOrder order) {
+             BigDecimal total = BigDecimal.ZERO;
+             for (PurchaseOrderLine line : order.getLines()) {
+    -            total = total.add(line.getUnitPrice());
+    +            BigDecimal quantity = BigDecimal.valueOf(line.getQuantity());
+    +            total = total.add(line.getUnitPrice().multiply(quantity));
+             }
+             return total;
+         }
+    ```
+
+    The total of a purchase order counted each line once, whatever its
+    quantity, so an order for 10 units showed the price of one.
+
+    Write the commit message. Reply with only the message, in one fenced code block.
+graders:
+  - name: type-is-english
+    type: regex
+    pattern: '^[^`]*```[a-z]*\r?\n(feat|fix|refactor|perf|docs|test|build|ci|chore)(\([a-z-]+\))?!?: '
+  - name: scope-from-history
+    type: regex
+    pattern: '^[^`]*```[a-z]*\r?\n[a-z]+\(erp\)!?: '
+  - name: description-in-vietnamese
+    type: regex
+    pattern: '^[^`]*```[a-z]*\r?\n[a-z]+(\([a-z-]+\))?!?: [^\n]*[ăâđêôơưàáạảãằắặẳẵầấậẩẫèéẹẻẽềếệểễìíịỉĩòóọỏõồốộổỗờớợởỡùúụủũừứựửữỳýỵỷỹĐ]'
+  - name: subject-at-most-72
+    type: regex
+    pattern: '^[^`]*```[a-z]*\r?\n[^\n]{1,72}\r?\n'
+  - name: no-attribution
+    type: regex
+    match: not_contains
+    flags: i
+    pattern: 'co-authored-by|generated with'
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?commit-convention"'
