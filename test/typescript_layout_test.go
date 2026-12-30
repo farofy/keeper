@@ -392,6 +392,14 @@ func TestTypescriptLayoutCheck(t *testing.T) {
 			says:  "An import written as a path or an alias does not resolve",
 		},
 		{
+			name:  "an adapter imports through an alias named for the features folder that tsconfig.json does not declare",
+			files: map[string]string{"src/features/order/adapter/extra.ts": typescriptFile("@features/catalog/prices")},
+			rule:  "alias-not-resolved",
+			from:  "src/features/order/adapter/extra.ts",
+			to:    "@features/catalog/prices",
+			says:  "An import written as a path or an alias does not resolve",
+		},
+		{
 			name:  "shared imports a package that is not installed",
 			files: map[string]string{"src/shared/extra.ts": typescriptFile("pg")},
 			rule:  "import-not-resolved",

@@ -119,7 +119,7 @@ module.exports = {
         "An import written as a path or an alias does not resolve, so no rule between features can hold it. Declare the alias in the file that options.tsConfig names at the bottom of this config.",
       severity: "error",
       from: { path: outsideWiring },
-      to: { couldNotResolve: true, path: "^\\.|^[@~#]/|(^|/)(features|shared)/" },
+      to: { couldNotResolve: true, path: "^\\.|^[@~#]/|(^|[/@~#$])(features|shared)/" },
     },
     {
       name: "layer-below-feature",
