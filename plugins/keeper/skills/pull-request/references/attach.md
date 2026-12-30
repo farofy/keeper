@@ -8,8 +8,8 @@ change.
 
 The rules file of the repository may hold a section `## Evidence`. What
 it sets wins over this file, except for two rules that it cannot lift:
-the look of `Before an upload`, and that a command gets each checked
-file by its name.
+the look of `Before an upload` with what it holds back, and that a
+command gets each checked file by its name.
 
 | Field | What it sets |
 |---|---|
@@ -36,8 +36,8 @@ public.
 - Hold a file back when it shows a token, a password, a cookie, an
   account number, the name of a real person or customer, an e-mail
   address or an internal host name. The name of the file and its
-  caption count too. In a public repository, hold back the `before`
-  of a security defect as well.
+  caption count too. When the upload is public, hold back the `before`
+  of a security defect as well, also from a private repository.
 - Upload the others. At its step, the test plan says that the picture
   is not attached. Tell the user which file it is, what it shows and
   that it needs a crop or a new capture. The value itself goes into
