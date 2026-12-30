@@ -12,8 +12,9 @@ fields in angle brackets filled in.
   `git ls-files --others --exclude-standard` lists. For a committed one,
   `git diff <commit where the work started>`. Without git, the list of
   files.
-- `<tests>`: `passed` when the tests of the repository ran and passed.
-  Otherwise `not run` and what stopped them.
+- `<tests>`: `passed` when the tests of the repository ran and passed,
+  `failed` and the names of the tests that failed, or `not run` and what
+  stopped them.
 
 ---
 

@@ -119,6 +119,7 @@ shipping/shipping_test.go
 `
 
 const reportSource = `Attack: complete
+Replaced: nothing
 
 1. serious. Input: Fee(0, false). Result: 500 and no error. The request
    calls for 0 and ErrWeight, as a weight of zero is refused.

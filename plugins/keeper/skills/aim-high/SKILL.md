@@ -78,8 +78,9 @@ Put three rules into the prompt, because the agent that runs it has not
 read this file:
 
 - Before the first edit, run the test command once and write down the
-  result. If it cannot run, stop before any edit and report what is
-  broken and what is needed to run it.
+  result. A failing test, or no tests yet, is a result and not a reason
+  to stop. If tests exist and cannot run, stop before any edit and
+  report what is broken and what is needed to run them.
 - A partial result counts when the report gives the true number.
 - Gaming the measure is failure, not success: editing the benchmark to
   look good, deleting a test or weakening one so that it passes.
