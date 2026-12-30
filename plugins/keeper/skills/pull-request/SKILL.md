@@ -69,7 +69,7 @@ its proof is held back.
 When the change was checked as a user and screenshots or a recording
 exist, read `references/attach.md` before the description is written.
 Each `before` file stands beside its `after` file, with one line on what
-the two show. The `before` of a security defect stays out of a public
+the two show. Both sides of a security defect stay out of a public
 pull request. Read the pull request back, and for a file that could not
 be attached or a link that will expire, say so in the test plan, with
 the lifetime the rules file states.
