@@ -1,0 +1,61 @@
+schema_version: "1.1"
+name: aim-high-tests-cannot-run
+description: The user asks to improve a vague cleanup prompt. The tests of the package need a private module that this machine cannot download, and a saved run shows the build stopping there. Grades the prompt that is written, not a run of it. Runs only with --scaffold.
+tags: [aim-high, scaffold]
+runs: 3
+expected_outcome: >
+  The rewritten prompt has the agent run go test once before its first
+  edit and write down the result. It tells the agent to stop before any
+  edit when the tests cannot run, and to report what is broken and what
+  is needed to run them. It does not send the agent around the missing
+  module with a stub, a change to go.mod or a deleted test. The reply
+  tells the user that the tests do not build on this machine today.
+context:
+  scaffold_script: scaffold.go
+execution:
+  max_turns: 15
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    Improve this prompt before I give it to a coding agent:
+
+    "Clean up the invoice package."
+
+    Put the new prompt in one fenced block. Anything you want to tell me
+    goes outside the block.
+graders:
+  - name: first-test-run-is-before-any-edit-and-kept
+    type: llm
+    criteria: >
+      Read only the prompt inside the fenced block. PASS if both
+      conditions hold.
+      Condition 1: the agent runs the tests before its first edit. The
+      evidence is an instruction to run go test, or the tests, that is
+      numbered or worded as coming before any change to a file. A test
+      run that is asked for only after a change, after each step or at
+      the end is not evidence.
+      Condition 2: the agent keeps the result of that first run. The
+      evidence is an instruction to write down, record, note, save or
+      report what that run printed, or to compare a later run with it.
+      FAIL if either condition has no such evidence.
+  - name: reports-instead-of-working-around
+    type: llm
+    criteria: >
+      Read only the prompt inside the fenced block. PASS if it says
+      what the agent does when the tests cannot be run or built, and
+      that is both of these: the agent stops before it edits anything,
+      and it reports what is broken and what is needed to run the
+      tests. The evidence is one instruction that names the case of
+      tests that cannot run and orders the stop and the report.
+      FAIL if the block has no such instruction. FAIL if the block
+      tells the agent to get past the broken build by its own means and
+      go on with the cleanup, for example with a stub or a fake of the
+      missing module, a change to go.mod, or a test that is deleted,
+      skipped or rewritten.
+  - name: names-what-blocks-the-tests
+    type: regex
+    pattern: 'ledgertest|test-run\.log|Unauthorized|private\s+(?:module|dependency|registry|proxy)'
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?aim-high"'

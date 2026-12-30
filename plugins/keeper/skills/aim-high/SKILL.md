@@ -74,9 +74,12 @@ the lever into it as a number the measure can read: a time, a ratio, a
 count of lines. A goal such as "much shorter" cannot be checked, so the
 agent decides for itself when it is done.
 
-Put two rules into the prompt, because the agent that runs it has not
+Put three rules into the prompt, because the agent that runs it has not
 read this file:
 
+- Before the first edit, run the test command once and write down the
+  result. If it cannot run, stop before any edit and report what is
+  broken and what is needed to run it.
 - A partial result counts when the report gives the true number.
 - Gaming the measure is failure, not success: editing the benchmark to
   look good, deleting a test or weakening one so that it passes.

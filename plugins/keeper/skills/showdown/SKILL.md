@@ -16,7 +16,9 @@ tokens and finds nothing.
 ## Steps
 
 1. Finish the feature first. The tests and checks of the repository pass.
-2. Read `references/attack-brief.md` and fill in its three fields. Put
+   When they cannot run, the attack still goes ahead. Say what stopped
+   them, and never write that they passed.
+2. Read `references/attack-brief.md` and fill in its four fields. Put
    every rule the user gave into the request, because the attacker calls a
    result a bug only when the request rules it out. Leave out your own
    doubts and the cases you tested. They lead the attacker back to the

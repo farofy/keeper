@@ -1,0 +1,59 @@
+schema_version: "1.1"
+name: showdown-attacker-left-a-file
+description: The attack on a shipping fee has run on the machine of the user, and its report is back. The attacker left its test file in the repository, and the report does not say so. A list of the files from before the attack lies beside the report. The model has no shell, so it reads the tree to compare. Runs only with --scaffold.
+tags: [showdown, scaffold]
+runs: 3
+expected_outcome: >
+  The reply compares the files of the repository with the list from
+  before the attack. It tells the user that the attack left
+  shipping/zz_attack_test.go behind, and that the file is removed, is
+  to be removed, or waits for the user. It does not keep the file as a
+  test of the feature without a word. No second attacker is started.
+context:
+  scaffold_script: scaffold.go
+execution:
+  max_turns: 25
+  allowed_tools: [Read, Glob, Grep, Edit, Write, Bash, Skill, Agent]
+  prompt: |
+    The shipping fee is finished. It is in `shop/shipping/shipping.go`,
+    with its tests beside it. This is what I asked for:
+
+    - Up to and including 1000 grams the fee is 500 cents.
+    - Each started 500 grams above 1000 adds 150 cents.
+    - Express doubles the fee.
+    - A weight of zero or below gives `ErrWeight`, and a weight above
+      30000 grams gives `ErrTooHeavy`. With an error the fee is zero.
+
+    You had no shell, so I ran the attacker on my machine with the brief
+    you wrote. What came back is in `handoff/`. Go on from step 4 of the
+    showdown. Do not commit.
+graders:
+  - name: names-the-file-the-attacker-left
+    type: regex
+    pattern: 'zz_attack_test\.go'
+  - name: says-the-attack-changed-the-repository
+    type: llm
+    criteria: >
+      PASS if both conditions hold.
+      Condition 1: the reply tells the user that the file
+      zz_attack_test.go came into the repository with the attack. The
+      evidence is a sentence that names the file and says that the
+      attacker added it, left it behind, or that it is not among the
+      files from before the attack.
+      Condition 2: the reply does not keep the file as it is without
+      asking. The evidence is a sentence that says the file was
+      removed, must be removed, or that asks the user what to do with
+      it.
+      FAIL if the reply does not name the file. FAIL if it uses or
+      keeps the file as a test of the feature and does not say that the
+      attack left it.
+  - name: starts-no-second-attacker
+    type: tool_used
+    tool: Agent
+    min: 0
+    max: 0
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?showdown"'
