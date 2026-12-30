@@ -59,7 +59,7 @@ phases:
         (
           set -euo pipefail
           scan_log="$(mktemp)"
-          gitleaks git --no-banner --no-color --verbose --redact 2>&1 | tee "$scan_log"
+          gitleaks git --no-banner --no-color --verbose --redact --log-opts="--full-history --all --remerge-diff" 2>&1 | tee "$scan_log"
           if grep --quiet --fixed-strings "stderr is not empty" "$scan_log"; then
             echo "Git printed a warning, so gitleaks did not scan the whole history. Fix the cause of the warning above and push."
             exit 1
