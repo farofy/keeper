@@ -32,7 +32,7 @@ var (
 		children  []string
 		risk      string
 	}{
-		{repositoryRootDir, []string{".claude", ".claude-plugin", ".gitattributes", ".github", ".gitignore", "AGENTS.md", "CLAUDE.md", "CONTRIBUTING.md", "LICENSE", "MAINTAINING.md", "NOTICE", "README.md", "SECURITY.md", "ci", "go.mod", "plugins", "test"}, "A file such as .mcp.json or a folder such as .vscode starts a program for everyone who opens this repository."},
+		{repositoryRootDir, []string{".claude", ".claude-plugin", ".gitattributes", ".github", ".gitignore", "AGENTS.md", "CHANGELOG.md", "CLAUDE.md", "CONTRIBUTING.md", "LICENSE", "MAINTAINING.md", "NOTICE", "README.md", "SECURITY.md", "ci", "go.mod", "plugins", "test"}, "A file such as .mcp.json or a folder such as .vscode starts a program for everyone who opens this repository."},
 		{".claude", []string{"commit-rules.json", "settings.json"}, "Claude Code loads skills, agents, commands and local settings from this folder for everyone who opens this repository."},
 		{".claude-plugin", []string{"marketplace.json"}, "Claude Code reads this folder when someone adds the marketplace."},
 		{".github", []string{"PULL_REQUEST_TEMPLATE.md", "assets"}, "A workflow in this folder runs on GitHub with a token of the repository."},

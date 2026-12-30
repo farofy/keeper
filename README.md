@@ -5,7 +5,7 @@
 <h1 align="center">Keeper</h1>
 
 <p align="center">
-  Claude Code rules for commit messages, pull requests, writing, code comments and rules files such as AGENTS.md.
+  Claude Code rules for commits, pull requests, releases, code layout, Terraform network tiers, tests, security scans, proof and review of changes, prose, comments, AGENTS.md, prompts and tool output.
 </p>
 
 ## Install

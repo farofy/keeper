@@ -20,6 +20,29 @@ Run `go test ./...` at the root. It needs Go 1.23 or later and fails when a trac
 
 If a secret was pushed, stop and tell a maintainer which one it is, without its value, so that its owner can revoke it. A new commit does not remove it from the history.
 
+## Version
+
+An installed copy updates when `version` in `plugins/keeper/.claude-plugin/plugin.json` changes. A change to a skill, a hook or a manifest moves it in the same commit and adds an entry to `CHANGELOG.md`. Take the next number after the one on `main` and skip none. A change to evals, tests, CI or the documents of this repo moves nothing.
+
+Until a breaking change, a person who installs the plugin can rely on:
+
+- the name of each skill.
+- the tasks its description names and the ones it rules out. The model decides when to call a skill, so a single run can differ.
+- what a skill does where the repository sets no rule of its own.
+- the rules a hook adds, and that a hook which is on does not start to block or change anything.
+- a file, a command or a setting copied from a skill: an update leaves the copy as it is.
+
+The wording of a skill and the score of an eval case can change in any version.
+
+| Change | Examples | Before 1.0.0 | From 1.0.0 |
+|---|---|---|---|
+| Breaking | A skill is renamed or removed. Its description drops a task, or takes in one it ruled out. A default turns into another. A hook that is on loses a rule, reverses one, or starts to block or change something | Minor | Major |
+| Feature | A new skill, a new language, a new rule in a skill or a hook beside the old ones, a new hook that a person has to turn on, a description that names one more task | Minor | Minor |
+| Stricter copy | A check, a command or a setting that a skill gives to copy fails on code that passed, also when that fixes a gap. Nothing fails until a person copies the new one | Minor | Minor |
+| Fix | A skill or a hook does what its text already promised, a wrong fact is corrected, a text changes and the rule stays | Patch | Patch |
+
+A breaking change and a stricter copy both carry `!` and the `BREAKING CHANGE:` footer, whatever the type of the commit. The footer of a stricter copy says what to do before copying, and `CHANGELOG.md` names it as breaking for the copied file. Each change after a release candidate makes the next one, as in `1.0.0-rc.2`.
+
 ## Pull request
 
 A pull request has one purpose and is small enough to read in one sitting.
