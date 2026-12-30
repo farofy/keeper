@@ -15,6 +15,7 @@ const (
 	pluginManifest      = pluginDirectory + "/.claude-plugin/plugin.json"
 	marketplaceManifest = ".claude-plugin/marketplace.json"
 	readmeDocument      = "README.md"
+	changelogDocument   = "CHANGELOG.md"
 )
 
 var filesThePluginCopies = []string{"LICENSE", "NOTICE"}
@@ -111,6 +112,28 @@ func manifestProblems(pluginJSON, marketplaceJSON []byte) []string {
 	return problems
 }
 
+func changelogProblems(pluginJSON []byte, changelog string) []string {
+	var plugin pluginEntry
+	if err := json.Unmarshal(pluginJSON, &plugin); err != nil {
+		return []string{jsonFault(pluginManifest, pluginJSON, err)}
+	}
+	heading := fmt.Sprintf("## %s (", plugin.Version)
+	lines := strings.Split(changelog, "\n")
+	at := slices.IndexFunc(lines, func(line string) bool { return strings.HasPrefix(line, heading) })
+	if at < 0 {
+		return []string{fmt.Sprintf("%s has no entry for version %s of %s. Add the heading \"%s<year-month-day>)\" above the newest entry, and say under it what changed for a person who uses the plugin.", changelogDocument, plugin.Version, pluginManifest, heading)}
+	}
+	for _, line := range lines[at+1:] {
+		if strings.HasPrefix(line, "## ") {
+			break
+		}
+		if strings.HasPrefix(line, "- ") {
+			return nil
+		}
+	}
+	return []string{fmt.Sprintf("%s:%d: the entry for version %s holds no list item. Say under it, in a line that starts with \"- \", what changed for a person who uses the plugin.", changelogDocument, at+1, plugin.Version)}
+}
+
 func copyProblems(repo repository) []string {
 	var problems []string
 	for _, name := range filesThePluginCopies {
@@ -151,6 +174,11 @@ func TestReadmeListsEverySkillOnce(t *testing.T) {
 func TestManifestsAgree(t *testing.T) {
 	repo := trackedRepository(t)
 	reportAll(t, manifestProblems([]byte(mustRead(t, repo, pluginManifest)), []byte(mustRead(t, repo, marketplaceManifest))))
+}
+
+func TestChangelogHasTheVersionOfThePlugin(t *testing.T) {
+	repo := trackedRepository(t)
+	reportAll(t, changelogProblems([]byte(mustRead(t, repo, pluginManifest)), mustRead(t, repo, changelogDocument)))
 }
 
 func TestPluginCarriesTheRootLicenseFiles(t *testing.T) {
@@ -208,6 +236,16 @@ func TestManifestProblemsAreCaught(t *testing.T) {
 	expectProblem(t, manifestProblems([]byte(`{"name": `), []byte(market)), "plugin.json:1:9: not valid JSON")
 	expectProblem(t, manifestProblems([]byte(plugin), []byte(`[`)), "marketplace.json:1:1: not valid JSON")
 	expectProblem(t, manifestProblems([]byte(strings.Replace(plugin, `"1.2.3"`, "2", 1)), []byte(market)), `plugin.json:1:29: type mismatch: the key "version" holds a JSON number`)
+}
+
+func TestChangelogProblemsAreCaught(t *testing.T) {
+	plugin := []byte(`{"version": "1.2.0"}`)
+	older := "## 1.1.0 (2026-01-01)\n\n- Tidies.\n"
+	expectClean(t, changelogProblems(plugin, "# Changelog\n\n## 1.2.0 (2026-01-02)\n\n- Tidies more.\n\n"+older))
+	expectProblem(t, changelogProblems(plugin, "# Changelog\n\n"+older), "CHANGELOG.md has no entry for version 1.2.0")
+	expectProblem(t, changelogProblems(plugin, "## 1.2.0-rc.1 (2026-01-02)\n\n- Tidies more.\n"), "CHANGELOG.md has no entry for version 1.2.0")
+	expectProblem(t, changelogProblems(plugin, "## 1.2.0 (2026-01-02)\n\n"+older), "CHANGELOG.md:1: the entry for version 1.2.0 holds no list item")
+	expectProblem(t, changelogProblems([]byte(`{"version": `), older), "plugin.json:1:12: not valid JSON")
 }
 
 func TestCopyProblemsAreCaught(t *testing.T) {

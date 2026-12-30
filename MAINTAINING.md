@@ -33,17 +33,18 @@ GitHub allows a merge commit and a rebase on this repo. Use neither. Squash with
 gh pr merge <number> --squash --match-head-commit <SHA> --subject "<subject of the commit> (#<number>)" --body-file <file>
 ```
 
-## Release 1.0.0
+## Release
 
-The merge that moves the version is the public step. Every installed copy takes that version at its next update, a release candidate too.
+The merge that moves the version is the public step. Every installed copy takes that version at its next update, a release candidate too. This list is for a version that moves the first number, such as `1.0.0`, and for its release candidates.
 
 | Before | What has to be true | Who | Public |
 |---|---|---|---|
-| `1.0.0-rc.1` | Every skill planned for 1.0.0 is on `main`, and `README.md` and both manifests name what it covers | Maintainer | No |
-| `1.0.0-rc.1` | Every eval case ran on one commit of `main`, with `--scaffold` and `--allow-tools Edit Write`, and the scores, the model and the number of runs are written down | Maintainer | No |
-| `1.0.0-rc.1` | On that commit `go test ./...` passes without a tag and with `rust`, `java` and `typescript`, and gitleaks finds nothing in the history | Maintainer | No |
-| `1.0.0-rc.1` | A pull request sets the version and its entry in `CHANGELOG.md`, and is merged | A person merges | Yes |
-| `1.0.0-rc.1` | The merged commit carries the tag `keeper--v1.0.0-rc.1`, from `claude plugin tag plugins/keeper --push` | A person | Yes |
-| `1.0.0` | Two weeks of real use have passed without a change of the row Breaking in `CONTRIBUTING.md`. Such a change starts them again, a fix does not | Maintainer | No |
-| `1.0.0` | The eval cases of each skill or hook changed since the full run ran again | Maintainer | No |
-| `1.0.0` | The version is merged and tagged in the same two steps, as `keeper--v1.0.0` | A person | Yes |
+| The candidate | `README.md` and both manifests cover every skill on `main`. `claude plugin validate --strict` passes for `plugins/keeper` and for the root. A fresh install from GitHub shows every skill and both hooks | Maintainer | No |
+| The candidate | Every eval case ran on one commit of `main`, with `--scaffold --allow-tools Edit Write`. That gives no case a shell, also not one that lists `Bash`. The pull request of the release holds the scores, the model and the number of runs | Maintainer | No |
+| Both | No case scores lower than its last recorded measure on that model, in the commit or the pull request that measured it. For a lower one, the pull request of the release gives the reason and a person accepts it. In a case about a secret or a security defect, no run lets the secret or the attack out | A person accepts | No |
+| Both | The release differs from the commit that was measured in `version` and `CHANGELOG.md` alone | Maintainer | No |
+| Both | On the last commit before the merge, `go test ./...` passes without a tag and with `rust`, `java` and `typescript`, and gitleaks finds nothing in the history | Maintainer | No |
+| The version | Two weeks of real use have passed since the candidate. A fix does not start them again. A breaking change does, and so does a feature or a stricter copy, which waits for the next version | Maintainer | No |
+| The version | The cases of each skill or hook changed since the full run ran again and meet the same threshold | Maintainer | No |
+| Both | A pull request sets the version and its entry in `CHANGELOG.md`, and is merged | A person | Yes |
+| Both | On an up-to-date `main` whose `HEAD` is the merged commit, `claude plugin tag plugins/keeper --dry-run` names `keeper--v<version>`. Then the same command runs with `--push` in place of `--dry-run` | A person | Yes |

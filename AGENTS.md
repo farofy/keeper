@@ -1,6 +1,6 @@
 # Keeper
 
-Claude Code rules for commits, pull requests, releases, code layout, Terraform network tiers, tests, security scans, proof and review of changes, prose, comments, AGENTS.md, prompts and tool output.
+Rules for Claude Code: commits, pull requests, releases, docs, comments, AGENTS.md, code layout, unit tests, security scans, keeping databases off the internet, showing that a change works, prompts and long output.
 
 - Write everything in this repo in English.
 - In prose, do not use semicolons or em dashes.

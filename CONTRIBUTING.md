@@ -26,22 +26,25 @@ An installed copy updates when `version` in `plugins/keeper/.claude-plugin/plugi
 
 Until a breaking change, a person who installs the plugin can rely on:
 
-- the name of each skill.
-- the tasks its description names and the ones it rules out. The model decides when to call a skill, so a single run can differ.
-- what a skill does where the repository sets no rule of its own.
-- the rules a hook adds, and that a hook which is on does not start to block or change anything.
+- the name of the plugin, of the marketplace and of each skill.
+- the tasks the description of a skill names and the ones it rules out. The model decides when to call a skill, so a single run can differ.
+- the rules of a skill and the languages it covers.
+- the form of what a skill writes into a repository where no rule of that repository sets it.
+- a hook that adds text and does not itself block or change anything.
 - a file, a command or a setting copied from a skill: an update leaves the copy as it is.
 
-The wording of a skill and the score of an eval case can change in any version.
+The wording of a skill or a hook and the score of an eval case can change in any version.
 
-| Change | Examples | Before 1.0.0 | From 1.0.0 |
+| Change | What it covers | Before 1.0.0 | From 1.0.0 |
 |---|---|---|---|
-| Breaking | A skill is renamed or removed. Its description drops a task, or takes in one it ruled out. A default turns into another. A hook that is on loses a rule, reverses one, or starts to block or change something | Minor | Major |
-| Feature | A new skill, a new language, a new rule in a skill or a hook beside the old ones, a new hook that a person has to turn on, a description that names one more task | Minor | Minor |
-| Stricter copy | A check, a command or a setting that a skill gives to copy fails on code that passed, also when that fixes a gap. Nothing fails until a person copies the new one | Minor | Minor |
-| Fix | A skill or a hook does what its text already promised, a wrong fact is corrected, a text changes and the rule stays | Patch | Patch |
+| Breaking | The plugin, the marketplace or a skill is renamed, or a skill is removed. A skill loses a language, or a rule that nothing else in the plugin holds. Its description drops a task, or takes in one it ruled out. What a skill writes takes another form where no rule sets it: the language of a commit, the layout of a feature, the sections of a pull request. A hook that is on starts to block or change something itself | Minor | Major |
+| Stricter copy | A check, a command or a setting that a skill gives to copy fails on code that passed, also when that closes a gap. Nothing fails until a person copies the new one | Minor | Minor |
+| Feature | A new skill, language or rule. An exception to a rule, or a narrow case of one. A description that names one more task. A copied check that lets more pass. A rule in the text of a hook. A new hook that a person has to turn on | Minor | Minor |
+| Fix | A skill does what its text already promised. A wrong fact or a contradiction is corrected, also one between a hook and the rules file of a repository. A text changes and its rule stays | Patch | Patch |
 
-A breaking change and a stricter copy both carry `!` and the `BREAKING CHANGE:` footer, whatever the type of the commit. The footer of a stricter copy says what to do before copying, and `CHANGELOG.md` names it as breaking for the copied file. Each change after a release candidate makes the next one, as in `1.0.0-rc.2`.
+A breaking change and a stricter copy both carry `!` and the `BREAKING CHANGE:` footer, whatever the type of the commit. Conventional Commits ties that footer to a major version. A stricter copy departs from it on purpose: the footer tells a person what to do before copying, and the number says that the update alone breaks nothing. `CHANGELOG.md` starts the entry with `Breaking for a copied`.
+
+After a release candidate, each change that moves the version makes the next candidate, as in `1.0.0-rc.2`.
 
 ## Pull request
 

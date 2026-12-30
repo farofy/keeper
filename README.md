@@ -5,7 +5,7 @@
 <h1 align="center">Keeper</h1>
 
 <p align="center">
-  Claude Code rules for commits, pull requests, releases, code layout, Terraform network tiers, tests, security scans, proof and review of changes, prose, comments, AGENTS.md, prompts and tool output.
+  Rules for Claude Code: commits, pull requests, releases, docs, comments, AGENTS.md, code layout, unit tests, security scans, keeping databases off the internet, showing that a change works, prompts and long output.
 </p>
 
 ## Install
@@ -15,6 +15,8 @@ Keeper is a Claude Code plugin. In Claude Code 2.1.275 or later, one line adds t
 ```
 /plugin install keeper --marketplace farofy/keeper
 ```
+
+[CHANGELOG.md](CHANGELOG.md) says what changed in each version and what to do first.
 
 ## Skills
 

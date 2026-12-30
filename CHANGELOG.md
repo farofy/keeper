@@ -2,7 +2,11 @@
 
 What changed for a person who uses the plugin, newest version first. [CONTRIBUTING.md](CONTRIBUTING.md#version) says which number a change moves.
 
-To update, run `/plugin marketplace update keeper` in Claude Code. An update changes no file of your repository. A layout check or a scan command that you copied stays as it is until you copy the new one, so an entry that names a copied file asks for work only then. The layout checks belong to the `architecture` skill: `arch_test.go` for Go, `LayoutTest.java` for Java, `layout.rs` for Rust and `dependency-cruiser.cjs` for TypeScript.
+To update, run `/plugin marketplace update keeper` in Claude Code, then `/reload-plugins` or start a new session.
+
+An update changes no file of your repository. A layout check that you copied stays as it is until you copy the new one, so an entry that starts with "Breaking for a copied" asks for work only then. Three entries on the security scans ask for work now, because the old command or exception can hide a finding: 0.34.2, 0.34.3 and 0.34.6.
+
+The layout checks belong to the `architecture` skill: `arch_test.go` for Go, `LayoutTest.java` for Java, `layout.rs` for Rust and `dependency-cruiser.cjs` for TypeScript.
 
 ## 0.44.1 (2026-12-30)
 
@@ -68,8 +72,9 @@ To update, run `/plugin marketplace update keeper` in Claude Code. An update cha
 
 ## 0.34.6 (2026-12-30)
 
-- The gitleaks command of `security-scan` finds a secret that came in with a merge commit. Copy the new command from `references/commands.md`, as the old one passes such a secret. It needs Git 2.36 or later and can fail on a history that passed before.
+- Breaking for a copied gitleaks command: the new one of `security-scan` finds a secret that came in with a merge commit, so it can fail on a history that passed. Ask Claude to replace the command in your pipeline now, as the old one lets such a secret through. The new one needs Git 2.36 or later.
 - The log of that command names the file and the line of a finding and hides the value.
+- `trivy config` prints the lines of a resource it flags, so a password there reaches the log of the build. `security-scan` treats such a password as leaked.
 
 ## 0.34.5 (2026-12-30)
 
@@ -82,11 +87,11 @@ To update, run `/plugin marketplace update keeper` in Claude Code. An update cha
 
 ## 0.34.3 (2026-12-30)
 
-- `security-scan` shows a full entry of `.trivyignore.yaml`. An entry without `paths` turns the finding off in every file and prints no warning, so check the ones you have.
+- `security-scan` shows a full entry of `.trivyignore.yaml`. An entry without `paths` turns the finding off in every file and prints no warning, so check the ones you have now.
 
 ## 0.34.2 (2026-12-30)
 
-- `security-scan` puts an exception for a Trivy configuration finding into `.trivyignore.yaml`, with a path. A line in `.trivyignore` turns that finding off in every file. Move such lines, and pass `--ignorefile .trivyignore.yaml`.
+- `security-scan` puts an exception for a Trivy configuration finding into `.trivyignore.yaml`, with a path. A line in `.trivyignore` turns that finding off in every file. Move each such line now, and pass `--ignorefile .trivyignore.yaml` to `trivy config` alone. An exception for a vulnerability stays in `.trivyignore`.
 
 ## 0.34.1 (2026-12-30)
 
@@ -130,7 +135,7 @@ To update, run `/plugin marketplace update keeper` in Claude Code. An update cha
 
 ## 0.28.1 (2026-12-29)
 
-- The description of `aim-high` no longer names reliability among its tasks.
+- Breaking: the description of `aim-high` no longer names reliability among its tasks, so the skill may not run for one. Call it by name, `/keeper:aim-high`, to use it there.
 
 ## 0.28.0 (2026-12-29)
 
@@ -145,7 +150,7 @@ To update, run `/plugin marketplace update keeper` in Claude Code. An update cha
   - a folder beside `domain` is named `app`, `service`, `usecase`, `use-case` or a plural of those.
   - a file directly under `features/` imports more than the surface of a feature.
   - `features/` holds no folder.
-- Fix the break, add a package that does no IO to `coreAllows`, or record the breaks of today with `depcruise-baseline`. Install the packages before the check runs. A shared React component moves into a feature, or `react` goes into `coreAllows`.
+- Fix the break, add a package that does no IO to `coreAllows`, or record the breaks of today with `depcruise-baseline`. The baseline does not help when `features/` holds no folder: set `root` to the folder that holds `features/` and run `depcruise` at the root of the repository. Install the packages before the check runs. A shared React component moves into a feature, or `react` goes into `coreAllows`.
 
 ## 0.26.0 (2026-12-29)
 
@@ -155,7 +160,7 @@ To update, run `/plugin marketplace update keeper` in Claude Code. An update cha
   - `application` uses another package of its own feature.
   - a package beside `domain` is named `app`, `service`, `services`, `usecase` or `usecases`.
   - the test sits above the base package or finds no feature.
-- Move the code into an adapter, add a library that does no IO to `CORE_ALLOWS`, or freeze the breaks of today. Make your own edits of `CORE_BANS` again in the new file.
+- Move the code into an adapter, add a library that does no IO to `CORE_ALLOWS`, or freeze the breaks of today. Freezing does not help when the test finds no feature or sits too high: move `LayoutTest` to the base package, the one that holds the features. Make your own edits of `CORE_BANS` again in the new file.
 - `domain` can use classes of the JDK outside the `java` packages, such as `javax.crypto.Mac`.
 
 ## 0.25.0 (2026-12-29)
@@ -165,7 +170,7 @@ To update, run `/plugin marketplace update keeper` in Claude Code. An update cha
 
 ## 0.22.0 (2026-12-29)
 
-- Breaking for a copied `layout.rs`: it reads every member of the workspace through `cargo metadata`, also outside `crates/` and in a group folder. Give each member a kind, and `app` to a crate of tools such as `xtask`. The test fails when it finds no feature and no core crate, and for a circle that the baseline hid.
+- Breaking for a copied `layout.rs`: it reads every member of the workspace through `cargo metadata`, also outside `crates/` and in a group folder. Give each member a kind, and `app` to a crate of tools such as `xtask`. The test fails when it finds no feature and no core crate, and for a circle that the baseline hid. Fix a break or list it in `layout-baseline.txt`. That file does not help when the test finds no feature: run the test in the workspace that holds the features.
 
 ## 0.21.0 (2026-12-29)
 
@@ -179,7 +184,7 @@ To update, run `/plugin marketplace update keeper` in Claude Code. An update cha
 
 ## 0.20.0 (2026-12-29)
 
-- The TypeScript reference of `architecture` also sets `noImplicitReturns` and `noFallthroughCasesInSwitch`. `tsc` can report code that passed before you add them.
+- Breaking for a copied `tsconfig.json` setting: the TypeScript reference of `architecture` also sets `noImplicitReturns` and `noFallthroughCasesInSwitch`. `tsc` can fail on code that passed once you add them. Give each path a return, and end each case that falls through.
 
 ## 0.19.0 (2026-12-29)
 
@@ -187,7 +192,7 @@ To update, run `/plugin marketplace update keeper` in Claude Code. An update cha
   - code under `internal/shared` does IO or imports a module.
   - `domain` or `application` imports a package outside the features and `internal/shared`, or a package that `coreBans` gained, such as `net/smtp`.
   - the test finds no feature.
-- Move the code into an adapter, add a module that does no IO to `coreAllows`, or list the breaks of today in `baseline.txt`. Make your own edits of `coreBans` again in the new file.
+- Move the code into an adapter, add a module that does no IO to `coreAllows`, or list the breaks of today in `baseline.txt`. The baseline does not help when the test finds no feature: put it in `internal/archtest`, beside the features. Make your own edits of `coreBans` again in the new file.
 
 ## 0.18.0 (2026-12-28)
 
@@ -195,7 +200,7 @@ To update, run `/plugin marketplace update keeper` in Claude Code. An update cha
 
 ## 0.17.1 (2026-12-28)
 
-- A copied `arch_test.go` or `layout.rs` fails on features that depend on each other in a circle through their adapters. In Rust it also fails on an adapter of several core crates whose name starts with none of them. Break the circle or list it in the baseline, and name the adapter for its feature. This version was released as a fix, and it can fail code that passed.
+- Breaking for a copied `arch_test.go` or `layout.rs`: it fails on features that depend on each other in a circle through their adapters. In Rust it also fails on an adapter of several core crates whose name starts with none of them. Break the circle or list it in the baseline, and name the adapter for its feature.
 
 ## 0.17.0 (2026-12-28)
 
@@ -208,12 +213,13 @@ To update, run `/plugin marketplace update keeper` in Claude Code. An update cha
 
 ## 0.16.0 (2026-12-28)
 
-- `architecture` gives a new feature a core and adapters from its first file. Before, a feature started flat. A feature that only reads and writes records stays flat. No layout check changed.
+- Breaking: `architecture` gives a new feature a core and adapters from its first file. Before, a feature started flat. A feature that only reads and writes records stays flat, and a repository that works with another layout keeps it. No layout check changed.
 
 ## 0.15.0 (2026-12-28)
 
+- Breaking for a copied `dependency-cruiser.cjs`: it fails where a feature or shared code imports a file of the project outside `src/`. Move that file into a feature or into `shared/`, or record the break with `depcruise-baseline`.
 - The TypeScript reference of `architecture` covers Next.js.
-- `dependency-cruiser.cjs` has a setting `root` for a repository without `src/`. A copied file also fails where a feature or shared code imports a file of the project outside `src/`.
+- `dependency-cruiser.cjs` has a setting `root` for a repository without `src/`.
 
 ## 0.14.0 (2026-12-28)
 
@@ -278,7 +284,7 @@ To update, run `/plugin marketplace update keeper` in Claude Code. An update cha
 ## 0.2.0 (2026-12-27)
 
 - New skill `writing-style`: banned words, punctuation and what a text can claim.
-- A `SessionStart` hook adds two rules to every session. Code carries no comment, and an error message or a log line names what failed and what to do next.
+- A `SessionStart` hook adds two rules to every session. Code carries no comment, and the comments of a file the agent changes are deleted. An error message or a log line names what failed and what to do next.
 
 ## 0.1.0 (2026-12-27)
 
