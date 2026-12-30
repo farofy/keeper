@@ -23,7 +23,7 @@ const (
 	leavesCoreFix           = "Declare a type in application, implement it in the adapter"
 )
 
-var typescriptBreak = regexp.MustCompile(`^\s*error (\S+): (\S+) →\s*(\S*)`)
+var typescriptBreak = regexp.MustCompile(`^\s*error (\S+): (\S+) →\s*(.*?)\s*$`)
 
 type typescriptLayoutCase struct {
 	name       string
@@ -389,6 +389,14 @@ func TestTypescriptLayoutCheck(t *testing.T) {
 			rule:  "alias-not-resolved",
 			from:  "src/features/order/adapter/extra.ts",
 			to:    "@/features/catalog/prices",
+			says:  "An import written as a path or an alias does not resolve",
+		},
+		{
+			name:  "an adapter imports through an alias named for the features folder that tsconfig.json does not declare",
+			files: map[string]string{"src/features/order/adapter/extra.ts": typescriptFile("@features/catalog/prices")},
+			rule:  "alias-not-resolved",
+			from:  "src/features/order/adapter/extra.ts",
+			to:    "@features/catalog/prices",
 			says:  "An import written as a path or an alias does not resolve",
 		},
 		{

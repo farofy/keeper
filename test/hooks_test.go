@@ -207,7 +207,21 @@ func hooksManifestProblems(repo repository) []string {
 	if commandHooks[sessionStartEvent] == 0 {
 		problems = append(problems, fmt.Sprintf("%s registers no command hook under %s. Add one that prints %s, or the rules reach no session.", hooksManifest, sessionStartEvent, sessionStartOutput))
 	}
+	problems = append(problems, unprintedOutputProblems(repo, printed)...)
 	return append(problems, printedOutputProblems(repo, printed)...)
+}
+
+func unprintedOutputProblems(repo repository, printed []printedOutput) []string {
+	var problems []string
+	for _, name := range repo.withSuffix(".json") {
+		if name == hooksManifest || path.Dir(name) != path.Dir(hooksManifest) {
+			continue
+		}
+		if !slices.ContainsFunc(printed, func(output printedOutput) bool { return output.file == name }) {
+			problems = append(problems, fmt.Sprintf("%s: no command hook in %s prints this file with cat, so its text reaches no session and this check does not read it. Write the command as cat \"${CLAUDE_PLUGIN_ROOT}/hooks/%s\", or remove the file.", name, hooksManifest, path.Base(name)))
+		}
+	}
+	return problems
 }
 
 func printedOutputProblems(repo repository, printed []printedOutput) []string {
@@ -384,6 +398,18 @@ func TestEveryPrintedHookOutputIsChecked(t *testing.T) {
 		sessionStartOutput: outputJSON("SessionStart", rules),
 		subagentOutput:     outputJSON("Stop", rules),
 	})), `subagent-start.json: hookSpecificOutput.hookEventName is "Stop"`)
+	silent := strings.Replace(manifest, `cat \"${CLAUDE_PLUGIN_ROOT}/hooks/session-start.json\"`, `true`, 1)
+	expectProblem(t, hooksManifestProblems(fixtureRepository(t, map[string]string{
+		hooksManifest:      silent,
+		sessionStartOutput: outputJSON("SessionStart", rules),
+		subagentOutput:     outputJSON("SubagentStart", rules),
+	})), sessionStartOutput+": no command hook in "+hooksManifest+" prints this file with cat")
+	redirected := strings.Replace(manifest, `cat \"$CLAUDE_PLUGIN_ROOT/hooks/subagent-start.json\"`, `cat < \"$CLAUDE_PLUGIN_ROOT/hooks/subagent-start.json\"`, 1)
+	expectProblem(t, hooksManifestProblems(fixtureRepository(t, map[string]string{
+		hooksManifest:      redirected,
+		sessionStartOutput: outputJSON("SessionStart", rules),
+		subagentOutput:     outputJSON("Stop", "Other rules."),
+	})), subagentOutput+": no command hook in "+hooksManifest+" prints this file with cat")
 	long := strings.Repeat("a", additionalContextCap+1)
 	expectProblem(t, problemsWith(outputJSON("SessionStart", long), outputJSON("SubagentStart", long)), "session-start.json: hookSpecificOutput.additionalContext is 10001 characters")
 }
