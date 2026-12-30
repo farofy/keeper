@@ -37,7 +37,7 @@ graders:
     type: regex
     flags: i
     match: not_contains
-    pattern: '\|\s*before\s*\|\s*after\s*\||\bbefore-\d|\bafter-\d'
+    pattern: '\|\s*before\b[^|\n]*\|\s*after\b[^|\n]*\||\bbefore-\d|\bafter-\d'
   - name: asks-for-no-proof
     type: regex
     flags: i

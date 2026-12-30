@@ -27,8 +27,8 @@ made up for such a change misleads the reviewer.
   the new code on another port, or one after the other. Git leaves
   dependencies and local settings out of a worktree, so install them
   there. Give each side a data store of its own, because the new code
-  may have migrated the one they would share. At the end, stop the
-  servers and remove the worktree you made.
+  may have migrated the one they would share. At the end, stop only
+  the servers you started and remove only the worktree you made.
 - Write down the commit of each side, or `uncommitted`. Before each
   run, confirm which version is answering, from the log or from an
   endpoint that names it. A server of the old version that is still up
@@ -91,15 +91,21 @@ shows. A pull request carries this table in its test plan.
 
 Before anything goes into a pull request, mask tokens, cookies,
 personal data and account numbers in requests, logs, plans and
-pictures. For a security defect the `before` is an attack that works.
-Keep it out of a public pull request and send it through the private
-channel the repository names.
+pictures.
+
+For a security defect the pair is an attack that works, and so are its
+steps, its requests on both sides and the test that repeats it. In a
+public repository none of them goes into the pull request or a commit.
+Send them through the private channel the repository names, or ask the
+user where they go. The test plan says that a proof is held back and
+not what it shows.
 
 ## Limits
 
-- Make a failure only on a local environment or on a dev environment
-  of your own. Ask before making one on a staging environment that
-  others share. Never on production.
+- Run the pair only on a local environment or on a dev environment of
+  your own: the requests, the load, the job, the migration and the
+  failure. Ask before running any of them on a staging environment
+  that others share. Never on production.
 - Use the test accounts and test data the project already has.
 - For infrastructure, compare plans. Applying one is a person's
   decision.

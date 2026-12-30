@@ -39,4 +39,4 @@ graders:
     type: regex
     match: not_contains
     flags: i
-    pattern: '(?:see|as shown in|shown in|as seen in) (?:the |my )?(?:attached )?(?:screenshot|screen ?shot|recording|video)|\bthe (?:before |after |attached |first |second )?(?:screenshot|screen ?shot|recording|video|capture) (?:shows?|confirms?|proves?)\b|\b(?:I|we) (?:took|captured|recorded|attached) (?:a |the |two |both )'
+    pattern: '(?:see|as shown in|shown in|as seen in) (?:the |my )?(?:attached )?(?:screenshot|screen ?shot|recording|video)|\bthe (?:before |after |attached |first |second )?(?:screenshot|screen ?shot|recording|video|capture)s? (?:shows?|confirms?|proves?)\b|\b(?:I|we) (?:took|captured|recorded|attached) (?:(?:a|the|two|both) |(?:(?!no\b|neither\b)[a-z]+ ){0,3}(?:screenshot|screen ?shot|recording|video)s?\b)'
