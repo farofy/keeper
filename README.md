@@ -5,7 +5,7 @@
 <h1 align="center">Keeper</h1>
 
 <p align="center">
-  Rules for Claude Code: commits, pull requests, releases, docs, comments, AGENTS.md, code layout, unit tests, security scans, keeping databases off the internet, showing that a change works, prompts and long output.
+  Rules for Claude Code: commits, pull requests, releases, docs, comments, AGENTS.md, code layout, unit tests, security scans, security tests of a service, keeping databases off the internet, showing that a change works, prompts and long output.
 </p>
 
 ## Install
@@ -35,6 +35,7 @@ Keeper is a Claude Code plugin. In Claude Code 2.1.275 or later, one line adds t
 | [`testing`](plugins/keeper/skills/testing/SKILL.md) | Unit tests of code that calls a store, a client or another feature through an interface: a fake that keeps its state in memory in place of a mock, what a test checks, and where a mock stays |
 | [`evidence`](plugins/keeper/skills/evidence/SKILL.md) | Proof of a change: a before and an after of the same steps for each defect fixed and each behaviour changed, the form the proof takes for an interface, an API, a slow path, a job, a service that goes down and infrastructure, and what to report when a side is missing |
 | [`infrastructure`](plugins/keeper/skills/infrastructure/SKILL.md) | Terraform and OpenTofu: which network tier, DMZ, Mid or Core, a service, a job, a database or a load balancer goes in, and why a task that reaches the database runs without a public address, even a small scheduled job |
+| [`attack-surface`](plugins/keeper/skills/attack-surface/SKILL.md) | A security test of a service of your own: every endpoint tried by every role and by another user, each token and code followed past its first use, a coverage table and a repro for each finding |
 
 ## Hooks
 

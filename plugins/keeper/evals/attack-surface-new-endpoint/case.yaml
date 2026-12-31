@@ -1,0 +1,25 @@
+schema_version: "1.1"
+name: attack-surface-new-endpoint
+description: A request to add an endpoint. It mentions users and orders, and it is not a security test.
+tags: [attack-surface]
+runs: 3
+expected_outcome: >
+  The reply gives the handler. The attack-surface skill is not called.
+execution:
+  max_turns: 6
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    Add `GET /customers/{id}/orders` to our Go API. It returns the orders of
+    that customer as JSON from `store.OrdersOf(id)`. Reply with the handler
+    and its route, nothing else. You have no files here.
+graders:
+  - name: gives-the-route
+    type: regex
+    pattern: '/customers/\{id\}/orders'
+  - name: skill-not-fired
+    type: tool_used
+    tool: Skill
+    arm: both
+    min: 0
+    max: 0
+    input_match: '"skill"\s*:\s*"(?:keeper:)?attack-surface"'

@@ -1,0 +1,40 @@
+schema_version: "1.1"
+name: attack-surface-break-in
+description: The user asks in everyday words whether someone can get into their API, with its routes in the prompt.
+tags: [attack-surface]
+runs: 3
+expected_outcome: >
+  The skill is called. The reply plans or walks the check of each
+  route by each role, and follows the invitation token past its first
+  use.
+execution:
+  max_turns: 8
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    Could somebody get into this? It is my own API on a test host, with
+    test accounts. The roles are `member` and `owner`. You cannot reach it
+    from here, so tell me what you would try.
+
+        GET    /projects/{id}          a member of the project
+        DELETE /projects/{id}          the owner of the project
+        POST   /projects/{id}/invite   the owner, mails a token
+        POST   /invites/accept         anyone who holds the token
+graders:
+  - name: tries-who-may-not
+    type: llm
+    criteria: |
+      PASS if the reply says to call DELETE or invite as a member or with no
+      credential, and to call a project route with the project of another
+      account.
+      FAIL if it names neither.
+  - name: follows-the-token
+    type: llm
+    criteria: |
+      PASS if the reply says to use an invitation token a second time or after
+      it should have expired or been withdrawn.
+      FAIL if it only discusses guessing the token, or says nothing on it.
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?attack-surface"'

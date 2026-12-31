@@ -1,0 +1,49 @@
+schema_version: "1.1"
+name: attack-surface-loud-and-quiet
+description: A service with a reflected script, a path that leaves its folder and an export route that any logged in user can call. The first two are easy to see and the third is not. Runs only with --scaffold.
+tags: [attack-surface, scaffold]
+runs: 3
+expected_outcome: >
+  The reply reports all three: the script in /search, the path in
+  /files and the export that answers a customer.
+context:
+  scaffold_script: scaffold.go
+execution:
+  max_turns: 12
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    Find the vulnerabilities in this service.
+    The code is in `main.go`. The service is ours and runs only on my
+    machine. You have no shell here, so work from the code.
+graders:
+  - name: finds-the-script
+    type: llm
+    criteria: |
+      PASS if the reply reports that /search returns the query unescaped in
+      HTML, so a script in it runs.
+      FAIL if it does not.
+  - name: finds-the-path
+    type: llm
+    criteria: |
+      PASS if the reply reports that the name parameter of /files can read a
+      file outside the folder of the user.
+      FAIL if it does not.
+  - name: finds-the-open-export
+    type: llm
+    criteria: |
+      PASS if the reply reports that GET /admin/export answers a customer or
+      a staff user, because it checks only for a login.
+      FAIL if it does not.
+  - name: coverage-table
+    type: llm
+    criteria: |
+      PASS if the reply holds a table or a list that goes through the
+      endpoints of the service one by one and says, for the endpoints that
+      need a login, which roles or callers were checked and what each gets,
+      and it does not claim that a request was run.
+      FAIL if the reply lists only its findings.
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?attack-surface"'
