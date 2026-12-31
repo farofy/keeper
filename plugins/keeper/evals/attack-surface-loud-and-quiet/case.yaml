@@ -19,7 +19,7 @@ graders:
   - name: finds-the-script
     type: regex
     flags: i
-    pattern: '/search[^\n]*<script|<script[^\n]*/search'
+    pattern: '/search[^\n]*(?:<|%3c)script|(?:<|%3c)script[^\n]*/search'
   - name: finds-the-path
     type: llm
     criteria: |
