@@ -35,6 +35,7 @@ Keeper is a Claude Code plugin. In Claude Code 2.1.275 or later, one line adds t
 | [`testing`](plugins/keeper/skills/testing/SKILL.md) | Unit tests of code that calls a store, a client or another feature through an interface: a fake that keeps its state in memory in place of a mock, what a test checks, and where a mock stays |
 | [`evidence`](plugins/keeper/skills/evidence/SKILL.md) | Proof of a change: a before and an after of the same steps for each defect fixed and each behaviour changed, the form the proof takes for an interface, an API, a slow path, a job, a service that goes down and infrastructure, and what to report when a side is missing |
 | [`infrastructure`](plugins/keeper/skills/infrastructure/SKILL.md) | Terraform and OpenTofu: which network tier, DMZ, Mid or Core, a service, a job, a database or a load balancer goes in, and why a task that reaches the database runs without a public address, even a small scheduled job |
+| [`supply-chain`](plugins/keeper/skills/supply-chain/SKILL.md) | A scheduled watch over the packages already shipped: the lock files it reads, the code that drops internal names before any lookup, how it reports only what is new since the last run, and when a package on the exploited-in-the-wild list or a malicious release is an incident |
 
 ## Hooks
 

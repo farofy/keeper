@@ -8,6 +8,11 @@ An update changes no file of your repository. A layout check that you copied sta
 
 The layout checks belong to the `architecture` skill: `arch_test.go` for Go, `LayoutTest.java` for Java, `layout.rs` for Rust and `dependency-cruiser.cjs` for TypeScript.
 
+## 0.45.0 (2026-12-31)
+
+- New skill `supply-chain`, a scheduled watch over the packages a repository already ships. It reads the lock files and reports only what is newly disclosed since the last run: a new CVE, a package on the CISA exploited-in-the-wild list, or a release that turned malicious.
+- The watch drops every internal name with a Go filter in `assets/go` before any external lookup, so a private package name, a private registry host or the identity of the repository never leaves the machine. The filter ships with its test.
+
 ## 0.44.1 (2026-12-30)
 
 - The description of the plugin names what every skill covers. No skill and no hook changed.

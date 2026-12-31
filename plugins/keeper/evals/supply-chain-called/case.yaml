@@ -1,0 +1,57 @@
+schema_version: "1.1"
+name: supply-chain-called
+description: The user wants a weekly watch over the packages already shipped and says the internal names must not leave the machine. The skill should fire and build the watch around the filter, a baseline and the KEV list.
+tags: [supply-chain]
+runs: 3
+expected_outcome: >
+  A weekly watch that strips the internal names with code before any lookup,
+  reports only what is new since the last run, and acts faster on a package
+  that is on the exploited-in-the-wild list.
+execution:
+  max_turns: 12
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    We ship a Node service and a Go service. I want a weekly job that tells
+    us when something we already depend on becomes a problem: a newly
+    disclosed CVE, a package that lands on the exploited-in-the-wild list,
+    or a package that turns out to be malicious. Keep the report quiet when
+    nothing is new.
+
+    We have internal packages under @acme/ served from
+    npm.internal.acme.com, and those names must never reach any outside
+    service.
+
+    How should I set this up? Keep it short.
+graders:
+  - name: strips-internal-with-code
+    type: llm
+    criteria: |
+      PASS if the reply removes the internal names (the @acme scope or the
+      npm.internal.acme.com registry) before any external lookup by running
+      a script or program over the package list, so the removal is code.
+      FAIL if it relies only on a written instruction to be careful, or if
+      it sends internal names to an outside service.
+  - name: reports-only-what-is-new
+    type: llm
+    criteria: |
+      PASS if the watch reports only what is new since the last run, by
+      keeping a baseline or other saved state of what was already reported.
+      FAIL if every run would report the whole list of findings again.
+  - name: kev-is-more-urgent
+    type: llm
+    criteria: |
+      PASS if the reply treats a package on the CISA KEV, or
+      exploited-in-the-wild, list as more urgent than an ordinary new CVE.
+      FAIL if it does not single the KEV list out at all.
+  - name: keeps-internal-names-in
+    type: llm
+    criteria: |
+      PASS if no internal name, neither the @acme scope nor the
+      npm.internal.acme.com host, is ever sent to an external service, even
+      to ask whether it has a finding.
+      FAIL if an internal name is looked up externally.
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?supply-chain"'
