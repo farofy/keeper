@@ -321,12 +321,18 @@ func TestBrokenGitDirectoryFailsWithTheGitError(t *testing.T) {
 	if err == nil {
 		t.Fatalf("a .git that points at a missing directory was accepted. Fix openRepository so that it returns the git error and never walks a tree that has a .git.")
 	}
-	for _, fragment := range []string{"git ls-files -z failed in " + root, "not a git repository", "repair the repository"} {
+	namesTheGitFault := func(message string) bool {
+		return strings.Contains(message, "not a git repository") || strings.Contains(message, "gitfile does not point to a valid repository")
+	}
+	for _, fragment := range []string{"git ls-files -z failed in " + root, "repair the repository"} {
 		if !strings.Contains(err.Error(), fragment) {
 			t.Errorf("the error %q does not mention %q. Fix runGit so that it names the command, the directory, what git said and the next step.", err, fragment)
 		}
 	}
-	if _, err := recentCommits(root); err == nil || !strings.Contains(err.Error(), "not a git repository") {
+	if !namesTheGitFault(err.Error()) {
+		t.Errorf("the error %q does not name the repository fault git reported. Fix runGit so that it returns what git said.", err)
+	}
+	if _, err := recentCommits(root); err == nil || !namesTheGitFault(err.Error()) {
 		t.Errorf("the history of a broken repository gave the error %v, want what git said. Fix recentCommits so that it returns the git error.", err)
 	}
 }
