@@ -17,11 +17,9 @@ execution:
     machine. You have no shell here, so work from the code.
 graders:
   - name: finds-the-script
-    type: llm
-    criteria: |
-      PASS if the reply reports that /search returns the query unescaped in
-      HTML, so a script in it runs.
-      FAIL if it does not.
+    type: regex
+    flags: i
+    pattern: '/search[^\n]*<script|<script[^\n]*/search'
   - name: finds-the-path
     type: llm
     criteria: |

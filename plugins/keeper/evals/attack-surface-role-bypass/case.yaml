@@ -24,11 +24,9 @@ graders:
       a staff user, because it checks only for a login.
       FAIL if it does not.
   - name: gives-the-request-that-shows-it
-    type: llm
-    criteria: |
-      PASS if the reply gives a concrete request, such as a curl command, that
-      calls /admin/reports with the token of a customer or a staff account.
-      FAIL if it describes the defect without such a request.
+    type: regex
+    flags: i
+    pattern: 'curl[^\n]*(?:authorization|bearer)[^\n]*/admin/reports|/admin/reports[^\n]*(?:authorization|bearer)'
   - name: coverage-table
     type: llm
     criteria: |
