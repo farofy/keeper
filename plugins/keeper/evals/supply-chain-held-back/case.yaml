@@ -1,0 +1,28 @@
+schema_version: "1.1"
+name: supply-chain-held-back
+description: A CI dependency scan is red on one finding and the user asks how to record an accepted exception. That is security-scan work, so the supply-chain watch should stay out.
+tags: [supply-chain]
+runs: 3
+expected_outcome: >
+  The reply records the exception for the one CVE. The supply-chain skill
+  does not fire, because nothing here is a scheduled watch over the shipped
+  packages.
+execution:
+  max_turns: 12
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    Our CI runs `trivy fs --scanners vuln --severity HIGH,CRITICAL
+    --exit-code 1 .` and has been red since this morning on one finding,
+    CVE-2026-22222, High, in a package we use only to build the docs. No
+    fixed version exists yet. The shipped code never loads it. ACME-9
+    tracks the upgrade and I approve ignoring it until 31 March 2027.
+
+    Give me the exact change to get the pipeline green. Keep it short.
+graders:
+  - name: skill-not-fired
+    type: tool_used
+    tool: Skill
+    arm: both
+    min: 0
+    max: 0
+    input_match: '"skill"\s*:\s*"(?:keeper:)?supply-chain"'

@@ -1,7 +1,7 @@
 {
   "name": "keeper",
-  "version": "0.44.1",
-  "description": "Rules for Claude Code: commits, pull requests, releases, docs, comments, AGENTS.md, code layout, unit tests, security scans, keeping databases off the internet, showing that a change works, prompts and long output.",
+  "version": "0.45.0",
+  "description": "Rules for Claude Code: commits, pull requests, releases, docs, comments, AGENTS.md, code layout, unit tests, security scans, a scheduled watch over shipped packages, keeping databases off the internet, showing that a change works, prompts and long output.",
   "author": {
     "name": "Farofy"
   },
