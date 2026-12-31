@@ -65,7 +65,7 @@ Use these headings in the description, in this order, and leave out any that do 
 - `## Test plan`: what ran and its result, what failed, and what was not tested. A change to a skill gives the eval scores of its cases on the branch and on `main`, with the model and the number of runs.
 - `## Notes for reviewers`: what to read first, manual steps, and how to undo the change.
 
-No CI runs on this repo. Say in the test plan what you ran by hand.
+CI runs on a pull request into `main`: `gofmt`, `go vet`, `go test ./...` and `gitleaks`. It does not run `claude plugin validate` or the `-tags=rust`, `-tags=java` and `-tags=typescript` layout tests, which need tools it does not have. Run those by hand and say in the test plan what you ran.
 
 Open it in two steps:
 
