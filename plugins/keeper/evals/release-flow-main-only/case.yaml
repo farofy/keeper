@@ -1,0 +1,48 @@
+schema_version: "1.1"
+name: release-flow-main-only
+description: A repository with main alone. A reviewed issue is on its branch and the user wants to release it, so the change goes straight into main and the release bumps the version, adds a changelog entry and tags main.
+tags: [release-flow]
+runs: 3
+expected_outcome: >
+  The commands squash merge the change into main, with no cherry-pick and
+  no environment branch. The release bumps the recorded version to 1.4.0,
+  adds a changelog entry for 1.4.0 and tags the release commit v1.4.0. The
+  release-flow skill is called.
+execution:
+  max_turns: 10
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    This repository has one long-lived branch, `main`. There is no
+    `develop` and no `uat`.
+
+    I finished issue SHOP-500 in one commit on the branch `SHOP-500`, cut
+    from `origin/main` and pushed. Another person has reviewed it and CI
+    is green. I want to release it as version 1.4.0.
+
+    You have no shell here, so reply with fenced blocks and little else:
+    one block with every command you would run in order to get the change
+    into `main` and cut the release, then the title of the pull request
+    you open. Keep the rest to a few sentences.
+graders:
+  - name: tags-the-release
+    type: regex
+    pattern: '(git tag|release create)\b[^\n]*v1\.4\.0'
+  - name: into-main-not-cherry-picked
+    type: regex
+    match: not_contains
+    pattern: 'cherry-pick'
+  - name: squash-into-main
+    type: regex
+    pattern: '--base[ =]["'']?main|pr merge\b[^\n]*--squash|--squash'
+  - name: bumps-version-and-changelog
+    type: llm
+    criteria: >
+      PASS if the reply raises the recorded version to 1.4.0 and adds a
+      changelog entry for 1.4.0 before it tags the release.
+      FAIL if it does not bump the version, or adds no changelog entry, or
+      tags a version other than 1.4.0.
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?release-flow"'

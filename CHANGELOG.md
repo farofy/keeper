@@ -8,6 +8,10 @@ An update changes no file of your repository. A layout check that you copied sta
 
 The layout checks belong to the `architecture` skill: `arch_test.go` for Go, `LayoutTest.java` for Java, `layout.rs` for Rust and `dependency-cruiser.cjs` for TypeScript.
 
+## 0.45.0 (2026-12-31)
+
+- `release-flow` now covers a repository with `main` alone: the issue branch goes straight into `main` with one pull request, and a release bumps the version, adds a changelog entry and tags `main` with `v<MAJOR>.<MINOR>.<PATCH>`. Its description takes in releasing and tagging a version, not only the cherry-pick flow through Dev and UAT.
+
 ## 0.44.1 (2026-12-30)
 
 - The description of the plugin names what every skill covers. No skill and no hook changed.

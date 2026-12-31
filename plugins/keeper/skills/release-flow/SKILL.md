@@ -1,6 +1,6 @@
 ---
 name: release-flow
-description: The rules of this repository for taking an issue through Dev and UAT to main by cherry-pick. Use when cherry-picking to develop or uat, fixing a defect QA found, marking a pull request into main ready, releasing or making a hotfix, in a repository that has a develop or uat branch.
+description: The rules of this repository for taking an issue to main: by cherry-pick through Dev and UAT where those branches exist, or straight into main where it is the only branch. Use when cherry-picking to develop or uat, fixing a defect QA found, marking a pull request into main ready, releasing, tagging a version or making a hotfix.
 ---
 
 # Release flow
@@ -15,8 +15,36 @@ steps for an environment it does not have. With no `uat`, QA tests on
 `develop`, so `develop` gets what step 4 asks of `uat`: the security review
 comes before its pull request, and another person reviews the change
 before it merges. Then check against `develop` in step 5 and sync `main`
-straight into `develop` in step 7. A repository with `main` alone needs
-none of this.
+straight into `develop` in step 7. A repository with `main` alone skips
+all of this and follows **A repository with main alone** below.
+
+## A repository with main alone
+
+Here `main` is the only long-lived branch, so there is no cherry-pick and
+no sync. Each issue still gets its own branch and its own pull request.
+
+1. **Start.** Cut the issue branch from `origin/main`, named after the
+   issue key. Write the change and its tests. A change to the database
+   schema needs a migration script and a script that undoes it.
+2. **Review.** Run `/security-review` on the branch and fix its High and
+   Critical findings. Open one pull request into `main`, following
+   `pull-request`, with the evidence that the change works. Another person
+   reviews the whole change.
+3. **Merge.** A maintainer squash merges the pull request into `main` once
+   CI passes and the review is done.
+4. **Release.** A release is a commit on `main` that raises the version.
+   Read the version policy of the repository, bump the version where it
+   records it, and add a changelog entry under the new number. Tag that
+   commit `v<MAJOR>.<MINOR>.<PATCH>` and push the tag, then publish the
+   release from the tag. Check production, and if it breaks, deploy the
+   previous tag before looking for the cause.
+5. **Hotfix.** The same, with the smallest change that stops the defect,
+   on its own issue branch and its own pull request.
+
+One release can gather several merged issues, or raise the version on a
+commit of its own with no other change. Where the version lives and what
+its numbers mean belong to the repository, in a file such as `CONTRIBUTING`
+or a version policy, not to this skill.
 
 ## Rules
 
