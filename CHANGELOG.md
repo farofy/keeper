@@ -8,6 +8,12 @@ An update changes no file of your repository. A layout check that you copied sta
 
 The layout checks belong to the `architecture` skill: `arch_test.go` for Go, `LayoutTest.java` for Java, `layout.rs` for Rust and `dependency-cruiser.cjs` for TypeScript.
 
+## 1.0.0-rc.1 (2027-01-01)
+
+- Release candidate of 1.0.0. No skill and no hook changed since 0.45.0, so an update from there asks for nothing.
+- [CONTRIBUTING.md](CONTRIBUTING.md#version) lists what you can rely on until a breaking change.
+- From an older version, read what starts with "Breaking:" in each version after yours. 0.16.0, 0.28.1, 0.32.0 and 0.41.0 have such an item.
+
 ## 0.45.0 (2026-12-31)
 
 - `release-flow` now covers a repository with `main` alone: the issue branch goes straight into `main` with one pull request, and a release bumps the version, adds a changelog entry and tags `main` with `v<MAJOR>.<MINOR>.<PATCH>`. Its description takes in releasing and tagging a version, not only the cherry-pick flow through Dev and UAT.
