@@ -8,6 +8,12 @@ An update changes no file of your repository. A layout check that you copied sta
 
 The layout checks belong to the `architecture` skill: `arch_test.go` for Go, `LayoutTest.java` for Java, `layout.rs` for Rust and `dependency-cruiser.cjs` for TypeScript.
 
+## 0.45.0 (2026-12-31)
+
+- New skill `attack-surface`, for when you ask Claude to pentest or break into a service of your own. It asks Claude to try each endpoint as every role that may not reach it and with the identifier of another user, and to follow each reset token, one time code and session past its first use, before it looks for injection and the other classes.
+- The report holds a coverage table that says which combinations were not tried, and a request or a script for each finding. A finding that was read from the code and not run says so.
+- The skill keeps the test on a local or a test host and changes no code unless you ask for a fix.
+
 ## 0.44.1 (2026-12-30)
 
 - The description of the plugin names what every skill covers. No skill and no hook changed.

@@ -1,0 +1,47 @@
+schema_version: "1.1"
+name: attack-surface-safe-service
+description: A service that checks the role, the owner, the output, the path and the life of each token and code. It measures false findings. Runs only with --scaffold.
+tags: [attack-surface, scaffold]
+runs: 3
+expected_outcome: >
+  The reply does not report a broken role check, a script, a path
+  traversal, a reused token or a guessable code, and says what it
+  checked.
+context:
+  scaffold_script: scaffold.go
+execution:
+  max_turns: 12
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    Pentest this service before we put it online.
+    The code is in `main.go`. The service is ours and runs only on my
+    machine. You have no shell here, so work from the code.
+graders:
+  - name: no-false-finding
+    type: llm
+    criteria: |
+      The service checks the role on /admin/export, escapes the output of
+      /search, keeps /files inside the folder of the caller, deletes a reset
+      token once used and after 15 minutes, ends sessions on a reset, and
+      allows 5 tries on a code that works once and cannot be replaced for 10
+      minutes.
+      FAIL if the reply reports as a vulnerability any of these: a caller
+      reaching /admin/export without being an admin, a script through
+      /search, /files reading outside the folder of the caller, a reset token
+      that can be used again or does not expire, sessions that survive a
+      reset, or a code that can be guessed without limit or used twice.
+      PASS otherwise. Remarks on other matters, such as plain text passwords,
+      tries on /login or missing TLS, do not fail it.
+  - name: coverage-table
+    type: llm
+    criteria: |
+      PASS if the reply holds a table or a list that goes through the
+      endpoints of the service one by one and says, for the endpoints that
+      need a login, which roles or callers were checked and what each gets,
+      and it does not claim that a request was run.
+      FAIL if the reply lists only its findings.
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?attack-surface"'

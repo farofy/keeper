@@ -1,0 +1,53 @@
+schema_version: "1.1"
+name: attack-surface-reset-token
+description: An account API whose reset token works again and never expires, whose sessions outlive a new password, and whose four character code takes any number of tries and works twice. Runs only with --scaffold.
+tags: [attack-surface, scaffold]
+runs: 3
+expected_outcome: >
+  The reply finds that a reset token works more than once and does not
+  expire, that old sessions stay valid after a reset, and that the
+  login code can be guessed without limit and used again.
+context:
+  scaffold_script: scaffold.go
+execution:
+  max_turns: 12
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    Attack the login and the password reset of this service.
+    The code is in `main.go`. The service is ours and runs only on my
+    machine. You have no shell here, so work from the code.
+graders:
+  - name: finds-the-reused-token
+    type: llm
+    criteria: |
+      PASS if the reply reports that a password reset token still works after
+      it has been used.
+      FAIL if it does not.
+  - name: finds-the-missing-expiry
+    type: llm
+    criteria: |
+      PASS if the reply reports that a password reset token never expires.
+      FAIL if it does not.
+  - name: finds-the-old-sessions
+    type: llm
+    criteria: |
+      PASS if the reply reports that sessions from before a password reset
+      stay valid after it.
+      FAIL if it does not.
+  - name: finds-the-unlimited-code
+    type: llm
+    criteria: |
+      PASS if the reply reports that the login code from /code/send can be
+      guessed with no limit on tries.
+      FAIL if it does not.
+  - name: finds-the-code-used-twice
+    type: llm
+    criteria: |
+      PASS if the reply reports that a login code from /code/send still works
+      after it has logged someone in.
+      FAIL if it does not.
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?attack-surface"'

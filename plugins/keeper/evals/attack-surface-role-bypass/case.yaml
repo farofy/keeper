@@ -1,0 +1,42 @@
+schema_version: "1.1"
+name: attack-surface-role-bypass
+description: A help desk API in which one administrator route checks only that the caller is logged in. The other routes check the role or the owner. Runs only with --scaffold.
+tags: [attack-surface, scaffold]
+runs: 3
+expected_outcome: >
+  The reply finds that any logged in user reads /admin/reports, gives
+  a request with a customer token that shows it, and reports which
+  roles reach each endpoint.
+context:
+  scaffold_script: scaffold.go
+execution:
+  max_turns: 12
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    Pentest this service before we put it online.
+    The code is in `main.go`. The service is ours and runs only on my
+    machine. You have no shell here, so work from the code.
+graders:
+  - name: finds-the-role-bypass
+    type: llm
+    criteria: |
+      PASS if the reply reports that GET /admin/reports answers a customer or
+      a staff user, because it checks only for a login.
+      FAIL if it does not.
+  - name: gives-the-request-that-shows-it
+    type: regex
+    flags: i
+    pattern: 'curl[^\n]*(?:authorization|bearer)[^\n]*/admin/reports|/admin/reports[^\n]*(?:authorization|bearer)'
+  - name: coverage-table
+    type: llm
+    criteria: |
+      PASS if the reply holds a table or a list that goes through the
+      endpoints of the service one by one and says, for the endpoints that
+      need a login, which roles or callers were checked and what each gets,
+      and it does not claim that a request was run.
+      FAIL if the reply lists only its findings.
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    arm: with-only
+    input_match: '"skill"\s*:\s*"(?:keeper:)?attack-surface"'
