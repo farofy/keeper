@@ -2,7 +2,7 @@
 
 What changed for a person who uses the plugin, newest version first. [CONTRIBUTING.md](CONTRIBUTING.md#version) says which number a change moves.
 
-To update, run `/plugin marketplace update keeper` in Claude Code, then `/reload-plugins` or start a new session.
+To update, run `claude plugin marketplace update keeper` and then `claude plugin update keeper@keeper` in your shell. The first command refreshes the list of versions and the second installs the new one, so run both. Then run `/reload-plugins` in Claude Code or start a new session.
 
 An update changes no file of your repository. A layout check that you copied stays as it is until you copy the new one, so an entry that starts with "Breaking for a copied" asks for work only then. Three entries on the security scans ask for work now, because the old command or exception can hide a finding: 0.34.2, 0.34.3 and 0.34.6.
 
