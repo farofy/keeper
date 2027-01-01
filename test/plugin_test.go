@@ -52,8 +52,23 @@ func skillProblems(repo repository) []string {
 		if got := yamlScalar(fields, "name"); got != skill {
 			problems = append(problems, fmt.Sprintf("%s: the frontmatter name is %q and the directory is %q. Make the two equal.", name, got, skill))
 		}
+		problems = append(problems, plainScalarProblems(name, fields)...)
 		if yamlScalar(fields, "description") == "" {
 			problems = append(problems, fmt.Sprintf("%s: the frontmatter has no description. Add one that says when to use the skill.", name))
+		}
+	}
+	return problems
+}
+
+func plainScalarProblems(name, fields string) []string {
+	var problems []string
+	for _, line := range strings.Split(fields, "\n") {
+		key, value, isField := yamlKeyValue(line)
+		if !isField || value == "" || indentOf(line) != 0 || yamlBlockScalar.MatchString(value) || strings.ContainsAny(value[:1], `"'`) {
+			continue
+		}
+		if strings.Contains(value, ": ") || strings.HasSuffix(value, ":") || strings.Contains(value, " #") || strings.ContainsAny(value[:1], "[]{},#&*!|>%@`") {
+			problems = append(problems, fmt.Sprintf("%s: the value of %s is not valid YAML without quotes, or YAML reads only a part of it. Put the whole value in double quotes, as a strict parser drops the skill or its description.", name, key))
 		}
 	}
 	return problems
@@ -209,6 +224,15 @@ func TestSkillProblemsAreCaught(t *testing.T) {
 	expectProblem(t, problems, "bare/SKILL.md:1: no frontmatter")
 	expectProblem(t, problems, "empty/SKILL.md is missing")
 	expectProblem(t, problems, "open/SKILL.md:1: no frontmatter")
+}
+
+func TestPlainScalarProblemsAreCaught(t *testing.T) {
+	for _, value := range []string{"Use before tidying.", `"Rules: use before tidying."`, "'Issue #1: tidy'", ">", "See https://example.com/a#b first."} {
+		expectClean(t, plainScalarProblems("tidy/SKILL.md", "name: tidy\ndescription: "+value+"\n  folded: text # kept"))
+	}
+	for _, value := range []string{"Rules: use before tidying.", "Use before:", "Fixes #1 and #2.", "[Use before tidying.", "`tidy` first.", "*Use before tidying."} {
+		expectProblem(t, plainScalarProblems("tidy/SKILL.md", "name: tidy\ndescription: "+value), "tidy/SKILL.md: the value of description is not valid YAML without quotes")
+	}
 }
 
 func TestReadmeSkillTableProblemsAreCaught(t *testing.T) {

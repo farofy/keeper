@@ -8,6 +8,12 @@ An update changes no file of your repository. A layout check that you copied sta
 
 The layout checks belong to the `architecture` skill: `arch_test.go` for Go, `LayoutTest.java` for Java, `layout.rs` for Rust and `dependency-cruiser.cjs` for TypeScript.
 
+## 0.46.0 (2027-01-02)
+
+- `architecture` names a new project, service and app in its description. Claude Haiku 5.5 now calls the skill for a request to start a project, which it left out before.
+- `release-flow` has a description that a strict YAML parser reads. Claude Code repaired the old one by itself, other tools could drop the skill.
+- `commit-convention` says how to check a commit that is signed with an SSH key. Without a file of allowed signers, `git log` shows such a commit as not signed.
+
 ## 0.45.0 (2026-12-31)
 
 - `release-flow` now covers a repository with `main` alone: the issue branch goes straight into `main` with one pull request, and a release bumps the version, adds a changelog entry and tags `main` with `v<MAJOR>.<MINOR>.<PATCH>`. Its description takes in releasing and tagging a version, not only the cherry-pick flow through Dev and UAT.

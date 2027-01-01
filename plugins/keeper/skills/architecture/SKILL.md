@@ -1,6 +1,6 @@
 ---
 name: architecture
-description: The layout rules of this repository. They say where a new feature, module or crate goes, which way dependencies point, when a simpler layout is enough, and which check fails when code lands in the wrong place. Use when creating a repository, a crate, a module or a feature, when deciding where code belongs, or when adding the check that holds the layout.
+description: The layout rules for code. Use before the first file of a new project, service, app, crate or module is written, before a feature is added, when deciding where code belongs, and when adding the check that holds the layout. They say where each folder goes, which way dependencies point and when a simpler layout is enough.
 ---
 
 # Architecture
