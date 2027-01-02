@@ -8,6 +8,11 @@ An update changes no file of your repository. A layout check that you copied sta
 
 The layout checks belong to the `architecture` skill: `arch_test.go` for Go, `LayoutTest.java` for Java, `layout.rs` for Rust and `dependency-cruiser.cjs` for TypeScript.
 
+## 0.47.0 (2027-01-02)
+
+- `release-flow` takes the fix for a defect straight to the environment where QA found it. A fix for UAT no longer passes Dev first.
+- In a repository with `main` alone, `release-flow` raises the version in a pull request and never pushes that commit to `main` directly.
+
 ## 0.46.0 (2027-01-02)
 
 - `architecture` names a new project, service and app in its description. Claude Haiku 5.5 now calls the skill for a request to start a project, which it left out before.

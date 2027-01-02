@@ -34,17 +34,20 @@ no sync. Each issue still gets its own branch and its own pull request.
    CI passes and the review is done.
 4. **Release.** A release is a commit on `main` that raises the version.
    Read the version policy of the repository, bump the version where it
-   records it, and add a changelog entry under the new number. Tag that
-   commit `v<MAJOR>.<MINOR>.<PATCH>` and push the tag, then publish the
-   release from the tag. Check production, and if it breaks, deploy the
-   previous tag before looking for the cause.
+   records it, and add a changelog entry under the new number. That commit
+   also reaches `main` through a pull request, never through
+   `git push origin main`. Tag the merged commit
+   `v<MAJOR>.<MINOR>.<PATCH>` and push the tag, then publish the release
+   from the tag. Check production, and if it breaks, deploy the previous
+   tag before looking for the cause.
 5. **Hotfix.** The same, with the smallest change that stops the defect,
    on its own issue branch and its own pull request.
 
-One release can gather several merged issues, or raise the version on a
-commit of its own with no other change. Where the version lives and what
-its numbers mean belong to the repository, in a file such as `CONTRIBUTING`
-or a version policy, not to this skill.
+The pull request of the issue can raise the version itself. A release that
+gathers several merged issues raises it in a pull request of its own.
+Where the version lives and what its numbers mean belong to the
+repository, in a file such as `CONTRIBUTING` or a version policy, not to
+this skill.
 
 ## Rules
 
@@ -100,7 +103,9 @@ git cherry-pick -x <fix commit>
 
 ## When QA finds a defect
 
-Fix it on the issue branch, then cherry-pick only the new commits.
+Fix it on the issue branch, then cherry-pick only the new commits straight
+to the environment where QA found the defect. A fix for UAT does not pass
+Dev again. The sync in step 7 takes it to `develop`.
 
 | The last pull request of the issue into that environment | Where the fix goes |
 |---|---|
