@@ -2,11 +2,17 @@
 
 What changed for a person who uses the plugin, newest version first. [CONTRIBUTING.md](CONTRIBUTING.md#version) says which number a change moves.
 
-To update, run `/plugin marketplace update keeper` in Claude Code, then `/reload-plugins` or start a new session.
+To update, run `claude plugin marketplace update keeper` and then `claude plugin update keeper@keeper` in your shell. The first command refreshes the list of versions and the second installs the new one, so run both. Then run `/reload-plugins` in Claude Code or start a new session.
 
 An update changes no file of your repository. A layout check that you copied stays as it is until you copy the new one, so an entry that starts with "Breaking for a copied" asks for work only then. Three entries on the security scans ask for work now, because the old command or exception can hide a finding: 0.34.2, 0.34.3 and 0.34.6.
 
 The layout checks belong to the `architecture` skill: `arch_test.go` for Go, `LayoutTest.java` for Java, `layout.rs` for Rust and `dependency-cruiser.cjs` for TypeScript.
+
+## 0.46.0 (2027-01-02)
+
+- `architecture` names a new project, service and app in its description. Claude Haiku 5.5 now calls the skill for a request to start a project, which it left out before.
+- `release-flow` has a description that a strict YAML parser reads. Claude Code repaired the old one by itself, other tools could drop the skill.
+- `commit-convention` says how to check a commit that is signed with an SSH key. Without a file of allowed signers, `git log` shows such a commit as not signed.
 
 ## 0.45.0 (2026-12-31)
 

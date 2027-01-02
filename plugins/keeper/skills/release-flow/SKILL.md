@@ -1,6 +1,6 @@
 ---
 name: release-flow
-description: The rules of this repository for taking an issue to main: by cherry-pick through Dev and UAT where those branches exist, or straight into main where it is the only branch. Use when cherry-picking to develop or uat, fixing a defect QA found, marking a pull request into main ready, releasing, tagging a version or making a hotfix.
+description: "The rules of this repository for taking an issue to main: by cherry-pick through Dev and UAT where those branches exist, or straight into main where it is the only branch. Use when cherry-picking to develop or uat, fixing a defect QA found, marking a pull request into main ready, releasing, tagging a version or making a hotfix."
 ---
 
 # Release flow

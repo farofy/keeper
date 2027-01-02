@@ -110,6 +110,11 @@ Every commit is signed, so GitHub and GitLab show it as Verified.
 `git log --format='%G? %h %s' <range>` prints `G` on every line before
 anything is pushed.
 
+With an SSH key that line starts with `N` for a signed commit too, until
+`gpg.ssh.allowedSignersFile` names a file that lists the key. Without that
+file, `git cat-file commit <commit>` shows a `gpgsig` header for a commit
+that is signed.
+
 ## Steps
 
 1. Run `git status --short`. Stop when there is nothing to commit.

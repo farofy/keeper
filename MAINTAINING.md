@@ -2,7 +2,7 @@
 
 What a maintainer does with a pull request and before a release. `CONTRIBUTING.md` holds the steps that lead to a pull request and says which version a change takes.
 
-Never push to `main`. GitHub does not block it.
+Never push to `main`. GitHub blocks it too.
 
 ## Labels
 
