@@ -10,9 +10,14 @@ The layout checks belong to the `architecture` skill: `arch_test.go` for Go, `La
 
 ## 1.0.0-rc.1 (2027-01-02)
 
-- Release candidate of 1.0.0. No skill and no hook changed since 0.46.0, so an update from there asks for nothing.
+- Release candidate of 1.0.0. No skill and no hook changed since 0.47.0, so an update from there asks for nothing.
 - [CONTRIBUTING.md](CONTRIBUTING.md#version) lists what you can rely on until a breaking change.
 - From an older version, read what starts with "Breaking:" in each version after yours. 0.16.0, 0.28.1, 0.32.0 and 0.41.0 have such an item.
+
+## 0.47.0 (2027-01-02)
+
+- `release-flow` takes the fix for a defect straight to the environment where QA found it. A fix for UAT no longer passes Dev first.
+- In a repository with `main` alone, `release-flow` raises the version in a pull request and never pushes that commit to `main` directly.
 
 ## 0.46.0 (2027-01-02)
 
