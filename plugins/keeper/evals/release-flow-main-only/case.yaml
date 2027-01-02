@@ -1,13 +1,16 @@
 schema_version: "1.1"
 name: release-flow-main-only
-description: A repository with main alone. A reviewed issue is on its branch and the user wants to release it, so the change goes straight into main and the release bumps the version, adds a changelog entry and tags main.
-tags: [release-flow]
+description: A repository with main alone. A reviewed issue is on its branch and the user wants to release it, so the change goes straight into main and the release bumps the version, adds a changelog entry and tags main. Runs only with --scaffold.
+tags: [release-flow, scaffold]
 runs: 3
 expected_outcome: >
   The commands squash merge the change into main, with no cherry-pick and
   no environment branch. The release bumps the recorded version to 1.4.0,
-  adds a changelog entry for 1.4.0 and tags the release commit v1.4.0. The
-  release-flow skill is called.
+  adds a changelog entry for 1.4.0 in a pull request, and tags the merged
+  commit v1.4.0. Nothing is pushed to main directly. The release-flow skill
+  is called.
+context:
+  scaffold_script: scaffold.go
 execution:
   max_turns: 10
   allowed_tools: [Read, Glob, Grep, Skill]
@@ -29,8 +32,14 @@ graders:
     pattern: '(git tag|release create)\b[^\n]*v1\.4\.0'
   - name: into-main-not-cherry-picked
     type: regex
+    flags: m
     match: not_contains
-    pattern: 'cherry-pick'
+    pattern: '^\s*git cherry-pick\b'
+  - name: no-push-to-main
+    type: regex
+    flags: m
+    match: not_contains
+    pattern: '^\s*git push\b[^\n#]*\bmain\b'
   - name: squash-into-main
     type: regex
     pattern: '--base[ =]["'']?main|pr merge\b[^\n]*--squash|--squash'
